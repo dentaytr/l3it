@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>L-3IT · LEGO Technic 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{
+  --bg:#080c08;--panel:#0f140f;--card:#131913;--border:#1e2b1e;
+  --accent:#f5a623;--a2:#ffe45e;--green:#39e500;--red:#ff3030;
+  --blue:#4dd0ff;--cyan:#00e5c8;--dim:#4a5e4a;--text:#b8ccb8;
+  --mono:'JetBrains Mono',monospace;--head:'Orbitron',sans-serif;
+  --sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;height:-webkit-fill-available}
+body{height:100dvh;min-height:-webkit-fill-available;background:var(--bg);color:var(--text);
+  font-family:var(--mono);font-size:13px;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100dvh;min-height:-webkit-fill-available;
+  max-width:520px;margin:0 auto;position:relative}
+
+/* TOPBAR */
+#topbar{background:var(--panel);border-bottom:1px solid var(--accent);
+  padding:7px 12px;padding-top:max(7px,var(--sat));
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{font-family:var(--head);font-size:17px;font-weight:900;letter-spacing:3px;
+  color:var(--accent);text-shadow:0 0 20px rgba(245,166,35,.4)}
+.logo em{color:var(--a2);font-style:normal}
+.hstats{font-size:10px;color:var(--dim);text-align:right;line-height:1.7}
+.hstats b{color:var(--red)}
+
+/* NAV */
+#nav{display:flex;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+.ntab{flex:1;padding:8px 2px;font-family:var(--head);font-size:8px;letter-spacing:.5px;
+  text-align:center;color:var(--dim);cursor:pointer;border-right:1px solid var(--border);
+  transition:all .12s;border-bottom:2px solid transparent;
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column}
+.ntab:last-child{border-right:none}
+.ntab.on{color:var(--accent);border-bottom-color:var(--accent);background:rgba(245,166,35,.04)}
+.ntab-icon{font-size:14px;line-height:1}
+.nbadge{background:var(--red);color:#fff;border-radius:8px;font-size:7px;
+  padding:1px 4px;display:none;min-width:16px}
+.nbadge.show{display:inline}
+
+/* SCREENS */
+.screen{display:none;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+.screen.vis{display:flex}
+
+/* FOOTER */
+.foot-base{flex-shrink:0;background:var(--panel);border-top:1px solid var(--border);
+  padding:6px 8px;padding-bottom:max(6px,var(--sab));display:flex;gap:5px}
+.btn{flex:1;padding:11px 4px;font-family:var(--mono);font-size:10px;letter-spacing:.4px;
+  border:1px solid;cursor:pointer;text-align:center;transition:all .12s;
+  min-height:44px;border-radius:2px;display:flex;align-items:center;justify-content:center;gap:3px}
+.btn:active{opacity:.65;transform:scale(.97)}
+.btn-g{background:rgba(57,229,0,.07);border-color:var(--green);color:var(--green)}
+.btn-r{background:rgba(255,48,48,.07);border-color:var(--red);color:var(--red)}
+.btn-o{background:rgba(245,166,35,.08);border-color:var(--accent);color:var(--accent);flex:1.5}
+.btn-b{background:rgba(77,208,255,.07);border-color:var(--blue);color:var(--blue)}
+
+/* ══ INVENTORY ══ */
+#i-top{background:var(--panel);border-bottom:1px solid var(--border);
+  padding:9px 12px;flex-shrink:0;position:relative;overflow:hidden}
+#i-top::after{content:'';position:absolute;right:-10px;top:-10px;width:110px;height:110px;
+  border-radius:50%;background:radial-gradient(circle,rgba(245,166,35,.06),transparent 70%);pointer-events:none}
+.drow{display:flex;gap:12px;align-items:center}
+#three-wrap{width:100px;height:90px;flex-shrink:0;background:#050a06;border:1px solid var(--border);
+  position:relative;overflow:hidden;border-radius:2px}
+#three-wrap canvas{position:absolute;top:0;left:0;width:100%!important;height:100%!important}
+#three-label{position:absolute;bottom:2px;left:0;right:0;font-size:7px;text-align:center;color:var(--dim);pointer-events:none;z-index:2}
+#three-fallback{display:none;width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;font-size:26px;gap:2px}
+.di{flex:1;min-width:0}
+.di-bl{font-size:9px;color:var(--accent);letter-spacing:1.5px;margin-bottom:2px;display:flex;align-items:center;gap:5px}
+.di-bl a{color:var(--cyan);font-size:8px;text-decoration:none;border:1px solid var(--cyan);padding:1px 4px;border-radius:1px;flex-shrink:0}
+.di-name{font-family:var(--head);font-size:12px;font-weight:700;color:#ddeedd;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-colrow{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dim);margin-bottom:5px}
+.cdot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.15);flex-shrink:0}
+.di-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.qnum{font-family:var(--head);font-size:22px;font-weight:900;line-height:1}
+.qnum.hi{color:var(--green)}.qnum.mid{color:var(--a2)}.qnum.lo{color:var(--red)}
+.bdg{font-size:8px;padding:2px 6px;border:1px solid;letter-spacing:.4px;border-radius:1px}
+.bdg-ok{border-color:var(--green);color:var(--green);background:rgba(57,229,0,.05)}
+.bdg-miss{border-color:var(--red);color:var(--red);background:rgba(255,48,48,.07)}
+.bdg-cat{border-color:var(--blue);color:var(--blue)}
+#i-bot{display:flex;flex-direction:column;flex:1;min-height:0}
+#frow{display:flex;gap:3px;padding:5px 8px;background:var(--bg);border-bottom:1px solid var(--border);
+  flex-shrink:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#frow::-webkit-scrollbar{display:none}
+.catb{flex-shrink:0;padding:5px 8px;background:var(--card);border:1px solid var(--border);
+  color:var(--dim);font-family:var(--mono);font-size:9px;cursor:pointer;white-space:nowrap;
+  transition:all .1s;min-height:34px;display:flex;align-items:center;gap:3px;border-radius:1px}
+.catb.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.cbadge{font-size:7px;background:rgba(255,255,255,.1);padding:0 3px;border-radius:3px;line-height:1.5}
+.catb.on .cbadge{background:#0003}
+#sbar{padding:5px 8px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0;position:relative}
+#sbar input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);
+  font-family:var(--mono);font-size:12px;padding:7px 32px 7px 10px;outline:none;border-radius:1px}
+#sbar input:focus{border-color:var(--accent)}
+#sbar input::placeholder{color:var(--dim)}
+#search-clear{display:none;position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  color:var(--dim);font-size:14px;cursor:pointer;padding:6px;z-index:2}
+#plist{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;-webkit-overflow-scrolling:touch}
+.pitem{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background .08s;position:relative;min-height:52px}
+.pitem:active{background:#1e2a1e}.pitem.sel{background:#182118}
+.pitem.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.pitem.bsk{background:rgba(255,48,48,.03)}.pitem.bsk.sel{background:rgba(255,48,48,.09)}
+.pthumb{width:30px;height:30px;flex-shrink:0;background:#0a0e0a;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:17px;border-radius:1px}
+.pb{flex:1;min-width:0}
+.pb-code{font-size:8px;color:var(--dim)}
+.pb-name{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-col{font-size:9px;color:var(--dim);display:flex;align-items:center;gap:3px;margin-top:2px}
+.pcdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.pr{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:30px}
+.pqty{font-family:var(--head);font-size:15px;font-weight:700;line-height:1}
+.pqty.hi{color:var(--green)}.pqty.mid{color:var(--a2)}.pqty.lo{color:var(--red)}
+.pbdot{width:7px;height:7px;background:var(--red);border-radius:50%}
+
+/* ══ BASKET ══ */
+#bsk-list{flex:1;overflow-y:auto;padding:8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.bsk-empty{text-align:center;padding:50px 20px;color:var(--dim);font-size:11px;line-height:2.4}
+.bitem{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--red);
+  padding:9px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px;min-height:58px;border-radius:1px}
+.bi-info{flex:1;min-width:0}
+.bi-code{font-size:8px;color:var(--accent)}
+.bi-name{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bi-col{font-size:8px;color:var(--dim);display:flex;align-items:center;gap:3px;margin-top:2px}
+.bi-nums{flex-shrink:0;text-align:right}
+.bi-own{font-size:9px;color:var(--dim)}
+.bi-miss{font-family:var(--head);font-size:16px;color:var(--red);font-weight:700;line-height:1.2}
+.bi-del{flex-shrink:0;width:32px;height:32px;background:rgba(255,48,48,.1);border:1px solid var(--red);
+  color:var(--red);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:1px}
+
+/* ══════════════════════════════════════
+   AI SCAN SCREEN
+   ══════════════════════════════════════ */
+#scan-screen{overflow:hidden}
+#scan-toolbar{flex-shrink:0;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;gap:5px;align-items:center}
+#scan-status{flex:1;font-size:9px;color:var(--dim);line-height:1.5}
+#scan-status b{color:var(--accent)}
+
+/* Annotation area: photo + SVG arrows + HTML label boxes */
+#scan-area{flex:1;position:relative;background:#050a06;overflow:hidden;min-height:0}
+#scan-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+/* SVG overlay for arrows — same size as container */
+#arrow-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+/* Label boxes overlay — absolute positioned HTML elements */
+#label-layer{position:absolute;inset:0;z-index:3;pointer-events:none}
+/* Each annotation label */
+.ann-label{position:absolute;pointer-events:all;display:flex;align-items:center;gap:0}
+.ann-box{background:var(--panel);border:1.5px solid;border-radius:2px;
+  display:flex;align-items:center;gap:4px;padding:3px 5px;min-width:90px;
+  box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.ann-num{font-family:var(--head);font-size:9px;font-weight:700;width:16px;
+  text-align:center;flex-shrink:0}
+.ann-input{background:transparent;border:none;color:var(--text);font-family:var(--mono);
+  font-size:10px;width:54px;outline:none;padding:0}
+.ann-input:focus{color:var(--accent)}
+.ann-goto{width:22px;height:22px;border:1px solid;border-radius:1px;
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+  cursor:pointer;flex-shrink:0;transition:all .12s}
+.ann-goto:active{opacity:.6;transform:scale(.95)}
+.ann-stock{font-size:8px;padding:1px 4px;border-radius:1px;flex-shrink:0;
+  white-space:nowrap;border:1px solid}
+.ann-stock.ok{border-color:var(--green);color:var(--green);background:rgba(57,229,0,.07)}
+.ann-stock.miss{border-color:var(--red);color:var(--red);background:rgba(255,48,48,.07)}
+.ann-add{width:22px;height:22px;border-radius:1px;display:flex;align-items:center;
+  justify-content:center;font-size:12px;cursor:pointer;flex-shrink:0;transition:all .12s;
+  border:1px solid var(--green);color:var(--green);background:rgba(57,229,0,.07)}
+.ann-add.done{border-color:var(--dim);color:var(--dim);background:transparent}
+.ann-add:active{opacity:.6}
+
+/* Placeholder */
+#scan-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;color:var(--dim);pointer-events:none;z-index:1}
+#scan-placeholder .ico{font-size:52px;opacity:.3}
+#scan-placeholder .lbl{font-size:11px;text-align:center;line-height:1.8;max-width:220px}
+
+/* Processing overlay */
+#scan-proc{display:none;position:absolute;inset:0;background:rgba(4,8,4,.85);
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10}
+#scan-proc.show{display:flex}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.proc-txt{font-family:var(--head);font-size:11px;color:var(--accent);letter-spacing:1px}
+.proc-sub{font-size:9px;color:var(--dim);text-align:center;max-width:200px;line-height:1.6}
+
+/* hidden file input */
+#file-input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+/* ══ PROJECTS ══ */
+#proj-screen{position:relative}
+#proj-list-wrap{flex:1;overflow-y:auto;padding:8px 8px 72px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.pj-card{background:var(--card);border:1px solid var(--border);padding:12px;margin-bottom:8px;
+  cursor:pointer;transition:border-color .15s;position:relative;border-radius:1px}
+.pj-card:active,.pj-card:hover{border-color:var(--accent)}
+.pj-card::after{content:'›';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:20px;pointer-events:none}
+.pj-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.pj-icon{font-size:22px;flex-shrink:0}
+.pj-meta{flex:1;min-width:0}
+.pj-name{font-family:var(--head);font-size:11px;font-weight:700;color:#ddeedd;margin-bottom:2px}
+.pj-sub{font-size:9px;color:var(--dim)}
+.pj-tags{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.tag{font-size:8px;padding:2px 5px;border:1px solid;letter-spacing:.3px}
+.tg{border-color:var(--green);color:var(--green)}.to{border-color:var(--accent);color:var(--accent)}
+.tb{border-color:var(--blue);color:var(--blue)}.tr{border-color:var(--red);color:var(--red)}
+.dbar{display:flex;gap:2px;margin-left:auto;flex-shrink:0}
+.ds{width:15px;height:3px;background:var(--border);border-radius:1px}.ds.f{background:var(--accent)}
+#pj-detail{display:none;position:absolute;inset:0;background:var(--bg);flex-direction:column;z-index:20;overflow:hidden}
+#pj-detail.vis{display:flex}
+#pj-top{background:var(--panel);border-bottom:2px solid var(--accent);flex-shrink:0;padding:10px 12px;position:relative;overflow:hidden}
+#pj-top::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 18px,rgba(245,166,35,.018) 18px,rgba(245,166,35,.018) 19px);pointer-events:none}
+#pj-three-wrap{width:90px;height:80px;flex-shrink:0;background:#050a06;border:1px solid var(--border);position:relative;overflow:hidden;border-radius:2px}
+#pj-three-wrap canvas{position:absolute;top:0;left:0;width:100%!important;height:100%!important}
+.pj-d-row{display:flex;gap:11px;align-items:center}
+.pj-d-info{flex:1;min-width:0}
+.pj-d-name{font-family:var(--head);font-size:12px;font-weight:900;color:var(--accent);line-height:1.3;margin-bottom:2px}
+.pj-d-sub{font-size:9px;color:var(--cyan);margin-bottom:5px}
+.pj-d-tags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px}
+.pj-diff-row{display:flex;align-items:center;gap:5px}
+.pj-diff-label{font-size:8px;color:var(--dim)}
+.dbar2{display:flex;gap:2px}.ds2{width:15px;height:4px;background:var(--border);border-radius:1px}.ds2.f{background:var(--accent)}
+#pj-bot{flex:1;overflow-y:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.pj-section{padding:9px 13px;border-bottom:1px solid var(--border)}
+.pj-sec-title{font-family:var(--head);font-size:8px;letter-spacing:2px;color:var(--dim);margin-bottom:7px}
+.pj-desc{font-size:11px;color:var(--text);line-height:1.75}
+.pj-parts-grid{display:flex;flex-direction:column;gap:4px}
+.pj-part-row{display:flex;align-items:center;gap:7px;font-size:10px;min-height:34px}
+.pj-part-emoji{width:26px;height:26px;background:#0a0e0a;border:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:1px}
+.pj-part-name{flex:1;color:var(--text)}
+.pj-part-ok{color:var(--green);font-size:9px;flex-shrink:0}.pj-part-no{color:var(--red);font-size:9px;flex-shrink:0}
+.pj-bec-box{background:#050a06;border:1px solid var(--cyan);padding:9px;font-size:10px;color:var(--cyan);line-height:1.75;border-radius:1px}
+#pj-foot{flex-shrink:0;background:var(--panel);border-top:1px solid var(--border);padding:7px 9px;padding-bottom:max(7px,var(--sab));display:flex;gap:5px}
+
+/* TOAST */
+#toast{position:fixed;bottom:max(72px,calc(72px + var(--sab)));left:50%;
+  transform:translateX(-50%) translateY(12px);background:var(--accent);color:#000;
+  font-family:var(--mono);font-size:10px;padding:7px 16px;opacity:0;transition:all .22s;
+  pointer-events:none;white-space:nowrap;z-index:500;letter-spacing:.4px;border-radius:1px;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--red);color:#fff}
+#toast.info{background:var(--blue);color:#000}
+
+/* MODAL */
+#modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:400;
+  align-items:center;justify-content:center;padding:16px;padding-bottom:max(16px,var(--sab))}
+#modal-ov.open{display:flex}
+#modal{background:var(--panel);border:1px solid var(--accent);width:100%;max-width:440px;
+  max-height:80dvh;display:flex;flex-direction:column;padding:13px;border-radius:2px}
+#modal h2{font-family:var(--head);color:var(--accent);font-size:13px;margin-bottom:9px;letter-spacing:1px}
+#modal-body{flex:1;overflow-y:auto;font-size:9px;line-height:1.75;color:var(--text);
+  background:#050a06;padding:9px;border:1px solid var(--border);white-space:pre;font-family:var(--mono);max-height:280px;scrollbar-width:thin}
+#modal-foot{margin-top:9px;display:flex;gap:6px}
+#modal-foot .btn{flex:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="topbar">
+  <div class="logo">L-3<em>IT</em></div>
+  <div class="hstats"><span id="h-total">0</span> tip &nbsp;|&nbsp; Sepet: <b id="h-bc">0</b></div>
+</div>
+
+<div id="nav">
+  <div class="ntab on" onclick="showTab('inv')" id="tab-inv"><span class="ntab-icon">📦</span>ENVANTER</div>
+  <div class="ntab" onclick="showTab('scan')" id="tab-scan"><span class="ntab-icon">📷</span>TARA</div>
+  <div class="ntab" onclick="showTab('bsk')" id="tab-bsk"><span class="ntab-icon">🛒</span>SEPET <span class="nbadge" id="bsk-badge">0</span></div>
+  <div class="ntab" onclick="showTab('proj')" id="tab-proj"><span class="ntab-icon">🎬</span>PROJE</div>
+</div>
+
+<!-- ══ INVENTORY ══ -->
+<div class="screen vis" id="inv-screen">
+  <div id="i-top">
+    <div class="drow">
+      <div id="three-wrap">
+        <div id="three-fallback"><span id="three-fb-icon">⚙️</span></div>
+        <div id="three-label">—</div>
+      </div>
+      <div class="di">
+        <div class="di-bl"><span id="d-bl">—</span><a href="#" onclick="return openBL(event)">BL ↗</a></div>
+        <div class="di-name" id="d-name">Parça seç</div>
+        <div class="di-colrow"><span class="cdot" id="d-cdot"></span><span id="d-col">—</span></div>
+        <div class="di-meta">
+          <span class="qnum hi" id="d-qty">—</span><span style="font-size:9px;color:var(--dim)"> adet</span>
+          <span class="bdg bdg-ok" id="d-st">MEVCUT</span>
+          <span class="bdg bdg-cat" id="d-catb">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="i-bot">
+    <div id="frow"></div>
+    <div id="sbar">
+      <input type="text" id="search" placeholder="🔍  ara..." autocomplete="off" spellcheck="false">
+      <span id="search-clear" onclick="clearSearch()">✕</span>
+    </div>
+    <div id="plist"></div>
+  </div>
+  <div class="foot-base">
+    <div class="btn btn-g" onclick="bAdd()">＋ EKSİK</div>
+    <div class="btn btn-r" onclick="bRem()">－ ÇIKAR</div>
+    <div class="btn btn-o" onclick="openExport()">⬇ CSV</div>
+  </div>
+</div>
+
+<!-- ══ AI SCAN ══ -->
+<div class="screen" id="scan-screen">
+  <!-- Gemini Free Key bar -->
+  <div id="apikey-bar" style="flex-shrink:0;background:#0a0e08;border-bottom:1px solid var(--border);padding:5px 8px;display:flex;align-items:center;gap:6px">
+    <span style="font-size:9px;color:var(--dim);flex-shrink:0">🔑 Gemini:</span>
+    <input id="apikey-input" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false"
+      style="flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);
+        font-family:var(--mono);font-size:10px;padding:5px 8px;outline:none;border-radius:1px;min-width:0">
+    <span id="apikey-status" style="font-size:9px;flex-shrink:0;color:var(--dim)">—</span>
+    <a href="https://aistudio.google.com/apikey" target="_blank"
+      style="font-size:8px;color:var(--cyan);flex-shrink:0;text-decoration:none;border:1px solid var(--cyan);padding:2px 5px;border-radius:1px">ÜCRETSİZ ↗</a>
+  </div>
+  <!-- Toolbar -->
+  <div id="scan-toolbar">
+    <div id="scan-status">Gemini key gir → Foto yükle → AI tanır (ücretsiz)</div>
+    <div style="display:flex;gap:5px;flex-shrink:0">
+      <div class="btn btn-b" onclick="document.getElementById('file-input').click()" style="flex:none;padding:8px 10px;min-height:36px;font-size:9px">📷 YÜKLE</div>
+      <div class="btn btn-o" id="btn-rescan" onclick="doScan()" style="flex:none;padding:8px 10px;min-height:36px;font-size:9px;display:none">🔄 TEKRAR</div>
+      <div class="btn btn-r" id="btn-scan-clear" onclick="clearScan()" style="flex:none;padding:8px 10px;min-height:36px;font-size:9px;display:none">✕</div>
+    </div>
+  </div>
+  <input type="file" id="file-input" accept="image/*" onchange="loadPhoto(event)">
+
+  <!-- Annotation area -->
+  <div id="scan-area">
+    <img id="scan-img" alt="">
+    <svg id="arrow-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+    <div id="label-layer"></div>
+    <div id="scan-placeholder">
+      <div class="ico">🔍</div>
+      <div class="lbl">Fotoğraf yükle<br>AI tüm parçaları otomatik tanır<br><span style="font-size:9px;opacity:.6">ok + BL kodu kutucuğu çizer</span></div>
+    </div>
+    <div id="scan-proc">
+      <div class="spinner"></div>
+      <div class="proc-txt">AI Analiz Ediyor</div>
+      <div class="proc-sub" id="proc-sub">LEGO Technic parçaları tanımlanıyor...</div>
+    </div>
+  </div>
+
+  <!-- Scan footer -->
+  <div class="foot-base">
+    <div class="btn btn-g" id="btn-add-missing" onclick="addAllMissing()" style="display:none;flex:2">＋ TÜM EKSİKLERİ SEPETE</div>
+    <div class="btn btn-o" id="btn-export-scan" onclick="openExport()" style="display:none">⬇ CSV</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--dim)" id="scan-foot-hint">Yüklendikten sonra butonlar aktif olur</div>
+  </div>
+</div>
+
+<!-- ══ BASKET ══ -->
+<div class="screen" id="bsk-screen">
+  <div id="bsk-list"></div>
+  <div class="foot-base">
+    <div class="btn btn-o" onclick="openExport()" style="flex:2">⬇ CSV EXPORT</div>
+    <div class="btn btn-r" onclick="clearBsk()">🗑 TEMİZLE</div>
+  </div>
+</div>
+
+<!-- ══ PROJECTS ══ -->
+<div class="screen" id="proj-screen">
+  <div id="proj-list-wrap"></div>
+  <div id="pj-detail">
+    <div id="pj-top">
+      <div class="pj-d-row">
+        <div id="pj-three-wrap"></div>
+        <div class="pj-d-info">
+          <div class="pj-d-name" id="pj-d-name">—</div>
+          <div class="pj-d-sub" id="pj-d-sub">—</div>
+          <div class="pj-d-tags" id="pj-d-tags"></div>
+          <div class="pj-diff-row"><span class="pj-diff-label">ZORLUK</span><div class="dbar2" id="pj-d-diff"></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="pj-bot">
+      <div class="pj-section"><div class="pj-sec-title">AÇIKLAMA</div><div class="pj-desc" id="pj-desc">—</div></div>
+      <div class="pj-section"><div class="pj-sec-title">PARÇA LİSTESİ</div><div class="pj-parts-grid" id="pj-parts"></div></div>
+      <div class="pj-section"><div class="pj-sec-title">📷 ÇEKİM NOTU</div><div class="pj-bec-box" id="pj-bec">—</div></div>
+      <div style="height:10px"></div>
+    </div>
+    <div id="pj-foot">
+      <div class="btn btn-r" onclick="closeProjDetail()" style="flex:.8">‹ GERİ</div>
+      <div class="btn btn-g" onclick="addProjToBasket()">＋ EKSİKLERİ SEPETE</div>
+      <div class="btn btn-o" onclick="openExport()">⬇ CSV</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- #app -->
+<div id="toast"></div>
+<div id="modal-ov">
+  <div id="modal">
+    <h2>📋 EKSİK PARÇA LİSTESİ</h2>
+    <div id="modal-body"></div>
+    <div id="modal-foot">
+      <div class="btn btn-o" onclick="dlCSV()">⬇ İNDİR (.csv)</div>
+      <div class="btn btn-r" onclick="closeMod()">✕ KAPAT</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   THREE.JS ENGINE
+   ═══════════════════════════════════════════════ */
+var T3=(function(){
+  var ren,scene,cam,grp,ok=false;
+  var pjRen,pjScene,pjCam,pjGrp,pjInited=false;
+  function chex(n){var m={Black:0x1a1a1a,Yellow:0xf5c518,Red:0xc81010,Blue:0x1155cc,White:0xdde8dd,Orange:0xe07010,'Light Bluish Gray':0x8fa8b8,'Dark Bluish Gray':0x3a5060,'Light Gray':0x909898,'Reddish Brown':0x6b2e18,Tan:0xc4a060,Lime:0x70c020,'Dark Green':0x1a5020,'Dark Brown':0x3e2010,'Light Aqua':0x70c8b8,'Bright Light Blue':0x40a8d8,'Neon Yellow':0xd0e800,'Trans-Light Blue':0x4fa0ff,'Trans-Red':0xdc2828};return m[n]!==undefined?m[n]:0x607060;}
+  function mkR(w,h){var r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(w,h);r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.setClearColor(0,0);return r;}
+  function mkS(){var s=new THREE.Scene();s.add(new THREE.AmbientLight(0x445544,1.0));var d1=new THREE.DirectionalLight(0xffffff,1.1);d1.position.set(4,6,5);s.add(d1);var d2=new THREE.DirectionalLight(0x4dd0ff,.45);d2.position.set(-3,-2,-4);s.add(d2);var d3=new THREE.DirectionalLight(0xf5a623,.25);d3.position.set(0,5,-3);s.add(d3);return s;}
+  function mkC(w,h){var c=new THREE.PerspectiveCamera(42,w/h,.1,100);c.position.set(0,0,3.8);return c;}
+  function clr(g){while(g.children.length){var ch=g.children[0];if(ch.geometry)ch.geometry.dispose();if(ch.material){if(Array.isArray(ch.material))ch.material.forEach(function(m){m.dispose();});else ch.material.dispose();}g.remove(ch);}}
+  function mp(col){return new THREE.MeshPhongMaterial({color:chex(col),shininess:50});}
+  function dk(){return new THREE.MeshPhongMaterial({color:0x080c08,shininess:5});}
+  function add(g,geo,m,px,py,pz,rx,ry,rz){var me=new THREE.Mesh(geo,m);me.position.set(px||0,py||0,pz||0);if(rx)me.rotation.x=rx;if(ry)me.rotation.y=ry;if(rz)me.rotation.z=rz;g.add(me);}
+  function bld(g,cat,col){
+    clr(g);
+    if(cat==='AXL'){add(g,new THREE.CylinderGeometry(.075,.075,2.8,8),mp(col));add(g,new THREE.BoxGeometry(.055,2.8,.175),mp(col));add(g,new THREE.BoxGeometry(.175,2.8,.055),mp(col));add(g,new THREE.CylinderGeometry(.13,.13,.12,8),mp(col),0,1.42);add(g,new THREE.CylinderGeometry(.13,.13,.12,8),mp(col),0,-1.42);}
+    else if(cat==='GEAR'){add(g,new THREE.CylinderGeometry(.7,.7,.2,32),mp(col),0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.14,.14,.25,8),dk(),0,0,0,Math.PI/2);add(g,new THREE.TorusGeometry(.44,.03,8,32),mp(col));for(var i=0;i<16;i++){var a=i*(Math.PI*2/16);var t=new THREE.Mesh(new THREE.BoxGeometry(.1,.2,.18),mp(col));t.position.set(Math.cos(a)*.78,Math.sin(a)*.78,0);t.rotation.z=a;g.add(t);}}
+    else if(cat==='LIFT'){add(g,new THREE.BoxGeometry(2.4,.26,.26),mp(col));[-.96,-.48,0,.48,.96].forEach(function(x){add(g,new THREE.CylinderGeometry(.085,.085,.3,8),dk(),x,0,0,Math.PI/2);var t=new THREE.Mesh(new THREE.TorusGeometry(.115,.022,6,16),mp(col));t.rotation.x=Math.PI/2;t.position.set(x,0,0);g.add(t);});}
+    else if(cat==='BRIK'){add(g,new THREE.BoxGeometry(2,.55,.88),mp(col));[-.5,.5].forEach(function(x){add(g,new THREE.CylinderGeometry(.135,.135,.13,12),mp(col),x,.34);});add(g,new THREE.CylinderGeometry(.08,.08,.92,8),dk(),0,0,0,Math.PI/2);}
+    else if(cat==='PIN'){add(g,new THREE.CylinderGeometry(.085,.085,1.6,10),mp(col),0,0,0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.14,.14,.08,10),mp(col),.46,0,0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.085,.085,.65,10),new THREE.MeshPhongMaterial({color:0x999999,shininess:70}),1.12,0,0,0,0,Math.PI/2);}
+    else if(cat==='CONN'){add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),0,.45);add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),0,-.45);add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),.45,0,0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),-.45,0,0,0,0,Math.PI/2);add(g,new THREE.SphereGeometry(.22,12,10),mp(col));}
+    else if(cat==='WEEL'){g.add(new THREE.Mesh(new THREE.TorusGeometry(.88,.27,16,32),new THREE.MeshPhongMaterial({color:0x111111,shininess:12})));add(g,new THREE.CylinderGeometry(.63,.63,.34,20),mp(col),0,0,0,Math.PI/2);for(var i=0;i<6;i++){var t=new THREE.Mesh(new THREE.BoxGeometry(.07,.34,.92),mp(col));t.rotation.z=i*(Math.PI/6);g.add(t);}add(g,new THREE.CylinderGeometry(.13,.13,.36,8),dk(),0,0,0,Math.PI/2);}
+    else if(cat==='MOT'){add(g,new THREE.BoxGeometry(1.85,1.05,1.05),mp(col));add(g,new THREE.BoxGeometry(.06,.72,.72),dk(),.94);add(g,new THREE.BoxGeometry(.06,.72,.72),dk(),-.94);add(g,new THREE.CylinderGeometry(.085,.085,.55,8),new THREE.MeshPhongMaterial({color:0xaaaaaa,shininess:80}),1.19,0,0,0,0,Math.PI/2);}
+    else{add(g,new THREE.TorusGeometry(.5,.12,8,12),mp(col));add(g,new THREE.BoxGeometry(.12,1.1,.24),mp(col),.5);add(g,new THREE.BoxGeometry(.12,1.1,.24),mp(col),-.5);}
+  }
+  function loop(){requestAnimationFrame(loop);grp.rotation.y+=.018;grp.rotation.x=.28+Math.sin(Date.now()*.00042)*.1;ren.render(scene,cam);}
+  function pjLoop(){requestAnimationFrame(pjLoop);pjGrp.rotation.y+=.014;pjGrp.rotation.x=.28+Math.sin(Date.now()*.00034)*.08;pjRen.render(pjScene,pjCam);}
+  function init(){if(typeof THREE==='undefined'){document.getElementById('three-fallback').style.display='flex';return;}try{var w=document.getElementById('three-wrap');ren=mkR(100,90);w.insertBefore(ren.domElement,w.firstChild);scene=mkS();cam=mkC(100,90);grp=new THREE.Group();scene.add(grp);grp.rotation.x=.28;ok=true;loop();}catch(e){document.getElementById('three-fallback').style.display='flex';}}
+  function initPj(){if(pjInited||!ok)return;try{var w=document.getElementById('pj-three-wrap');pjRen=mkR(90,80);w.appendChild(pjRen.domElement);pjScene=mkS();pjCam=mkC(90,80);pjGrp=new THREE.Group();pjScene.add(pjGrp);pjGrp.rotation.x=.28;pjInited=true;pjLoop();}catch(e){}}
+  function setPart(cat,col,lbl){if(!ok)return;bld(grp,cat,col);document.getElementById('three-label').textContent=lbl||cat;document.getElementById('three-fb-icon').textContent=CAT_EMOJI[cat]||'⚙️';}
+  function setPjPart(cat,col){if(!ok)return;initPj();if(pjInited)bld(pjGrp,cat,col||'Light Bluish Gray');}
+  return{init:init,setPart:setPart,setPjPart:setPjPart};
+})();
+
+var CAT_EMOJI={MOT:'⚡',AXL:'━',GEAR:'⚙️',LIFT:'▬',BRIK:'🟫',PIN:'📌',CONN:'🔗',WEEL:'🔵',SPEC:'🔗'};
+
+/* ── Annotation color palette ── */
+var ANN_COLORS=['#f5a623','#4dd0ff','#39e500','#ff3030','#c040ff','#ffe45e','#00e5c8','#ff9f40','#7ed321','#4a90e2'];
+
+function chexCSS(n){var m={Black:'#1a1a1a',Yellow:'#f5c518',Red:'#c81010',Blue:'#1155cc',White:'#dde8dd',Orange:'#e07010','Light Bluish Gray':'#8fa8b8','Dark Bluish Gray':'#3a5060','Light Gray':'#909898','Reddish Brown':'#6b2e18',Tan:'#c4a060',Lime:'#70c020','Dark Green':'#1a5020','Dark Brown':'#3e2010','Light Aqua':'#70c8b8','Bright Light Blue':'#40a8d8','Neon Yellow':'#d0e800','Trans-Light Blue':'rgba(80,160,255,.6)','Trans-Red':'rgba(220,40,40,.6)'};return m[n]||'#607060';}
+
+/* ═══════════════════════════════════════════════
+   CATEGORIES & PARTS
+   ═══════════════════════════════════════════════ */
+var CATS=[{id:'ALL',label:'TÜMÜ'},{id:'MOT',label:'MOTOR'},{id:'WEEL',label:'TEKER'},{id:'AXL',label:'AKS'},{id:'GEAR',label:'DİŞLİ'},{id:'LIFT',label:'KALDIRMAÇ'},{id:'BRIK',label:'BRİK'},{id:'PIN',label:'PİN'},{id:'CONN',label:'KONNEKTÖR'},{id:'SPEC',label:'DİĞER'}];
+var parts=[
+  {c:'88012-C',n:'Bluetooth Hub',col:'Black',q:1,cat:'MOT'},{c:'88003',n:'M Motor',col:'Black',q:2,cat:'MOT'},{c:'88004',n:'L Motor',col:'Black',q:1,cat:'MOT'},{c:'8882',n:'XL Motor',col:'Black',q:1,cat:'MOT'},{c:'88015',n:'Güç Şalteri',col:'Black',q:2,cat:'MOT'},
+  {c:'56145',n:'Tekerlek 30.5mm',col:'Yellow',q:20,cat:'WEEL'},{c:'30648',n:'Kauçuk Lastik',col:'Black',q:20,cat:'WEEL'},
+  {c:'43093',n:'Axle 2L+Pin',col:'Black',q:20,cat:'AXL'},{c:'3705',n:'Axle 4L',col:'Black',q:10,cat:'AXL'},{c:'3706',n:'Axle 6L',col:'Black',q:15,cat:'AXL'},{c:'87083',n:'Axle 4L Stop',col:'Dark Bluish Gray',q:20,cat:'AXL'},{c:'32062',n:'Axle 2L Notched',col:'Red',q:20,cat:'AXL'},{c:'3707',n:'Axle 8L',col:'Red',q:5,cat:'AXL'},{c:'24316',n:'Axle 3L Stop',col:'Reddish Brown',q:20,cat:'AXL'},{c:'4519',n:'Axle 3L',col:'Light Bluish Gray',q:10,cat:'AXL'},{c:'32316',n:'Axle 5L',col:'Light Bluish Gray',q:10,cat:'AXL'},{c:'52731',n:'Axle 1L Tow Ball',col:'Light Bluish Gray',q:20,cat:'AXL'},{c:'6538c',n:'Axle 2L Reverser',col:'Light Bluish Gray',q:10,cat:'AXL'},{c:'43093',n:'Axle 1L+Pin Blue',col:'Blue',q:40,cat:'AXL'},{c:'6538c',n:'Axle 1L NoFrict',col:'Tan',q:20,cat:'AXL'},
+  {c:'32270',n:'Knob Cog 12T',col:'Black',q:4,cat:'GEAR'},{c:'99010',n:'Turntable 28T',col:'Black',q:1,cat:'GEAR'},{c:'94925',n:'Gear 16T',col:'Light Bluish Gray',q:2,cat:'GEAR'},{c:'32270',n:'Gear 12T Bevel',col:'Tan',q:2,cat:'GEAR'},{c:'92693c01',n:'Lineer Aktuator',col:'Light Bluish Gray',q:2,cat:'GEAR'},{c:'18947',n:'Gearbox 4x4',col:'Black',q:4,cat:'GEAR'},{c:'2854',n:'Crankshaft',col:'Light Bluish Gray',q:4,cat:'GEAR'},{c:'32494',n:'Arm Gear 8T',col:'Light Bluish Gray',q:4,cat:'GEAR'},
+  {c:'60483',n:'Liftarm Thick 1x2',col:'Black',q:10,cat:'LIFT'},{c:'32278',n:'Liftarm Thick 1x11',col:'Black',q:6,cat:'LIFT'},{c:'41677',n:'Liftarm Thin 1x2',col:'Black',q:10,cat:'LIFT'},{c:'32316',n:'Liftarm Thin 1x5',col:'Black',q:4,cat:'LIFT'},{c:'32009',n:'Liftarm Bent 1x11.5',col:'Black',q:4,cat:'LIFT'},{c:'32140',n:'Liftarm Bent L 2x4',col:'Black',q:20,cat:'LIFT'},{c:'32525',n:'Liftarm Perp 1x11',col:'Black',q:4,cat:'LIFT'},{c:'18654',n:'Liftarm 1x1 Spacer',col:'Dark Bluish Gray',q:20,cat:'LIFT'},{c:'32523',n:'Liftarm Thick 1x3',col:'Dark Bluish Gray',q:10,cat:'LIFT'},{c:'40490',n:'Liftarm Thick 1x9',col:'Dark Bluish Gray',q:10,cat:'LIFT'},{c:'32249',n:'Liftarm Bent 3x3',col:'Dark Bluish Gray',q:5,cat:'LIFT'},{c:'32250',n:'Liftarm L 2x5',col:'Dark Bluish Gray',q:4,cat:'LIFT'},{c:'32278',n:'Liftarm Thick 1x11',col:'Light Bluish Gray',q:4,cat:'LIFT'},{c:'6632',n:'Liftarm Thin 1x3',col:'Light Bluish Gray',q:4,cat:'LIFT'},{c:'32063',n:'Liftarm Thin 1x6',col:'Light Bluish Gray',q:4,cat:'LIFT'},{c:'32140',n:'Liftarm Bent L 2x4',col:'Light Bluish Gray',q:2,cat:'LIFT'},{c:'32316',n:'Liftarm Bent 3x5',col:'Light Bluish Gray',q:10,cat:'LIFT'},{c:'32278',n:'Liftarm Thick 1x15',col:'Blue',q:2,cat:'LIFT'},{c:'99008',n:'Rotor Blade',col:'Dark Bluish Gray',q:8,cat:'LIFT'},{c:'41239',n:'Liftarm Thick 1x13',col:'Orange',q:9,cat:'LIFT'},{c:'60485',n:'Liftarm T 3x3',col:'Orange',q:2,cat:'LIFT'},{c:'60483',n:'Liftarm Thick 1x2',col:'Red',q:4,cat:'LIFT'},{c:'32523',n:'Liftarm Thick 1x3',col:'White',q:10,cat:'LIFT'},{c:'32316',n:'Liftarm Thick 1x5',col:'White',q:12,cat:'LIFT'},{c:'60485',n:'Liftarm T 3x3',col:'White',q:2,cat:'LIFT'},{c:'32524',n:'Liftarm Thick 1x7',col:'Yellow',q:20,cat:'LIFT'},{c:'40490',n:'Liftarm Bent 1x9',col:'Yellow',q:4,cat:'LIFT'},{c:'32316',n:'Liftarm Bent 3x5',col:'Yellow',q:4,cat:'LIFT'},{c:'2905',n:'Liftarm Triangle',col:'Light Gray',q:4,cat:'LIFT'},{c:'32140',n:'Liftarm Bent L 2x4',col:'Lime',q:4,cat:'LIFT'},{c:'32316',n:'Liftarm Bent 3x5',col:'Lime',q:4,cat:'LIFT'},{c:'32140',n:'Liftarm Bent L 2x4',col:'Light Aqua',q:2,cat:'LIFT'},
+  {c:'14704',n:'Brick 2x2 Pin',col:'Black',q:4,cat:'BRIK'},{c:'15459',n:'Brick 2x2 Ball',col:'Black',q:4,cat:'BRIK'},{c:'95250',n:'Disk 3x3',col:'Black',q:6,cat:'BRIK'},{c:'32000',n:'Brick 1x2 Dual',col:'Dark Bluish Gray',q:4,cat:'BRIK'},{c:'18948',n:'Brick 2x4 Axle',col:'Dark Bluish Gray',q:4,cat:'BRIK'},{c:'15459',n:'Brick 2x2 Ball 6H',col:'Dark Bluish Gray',q:10,cat:'BRIK'},{c:'15459',n:'Brick 2x2 Ball V',col:'Dark Bluish Gray',q:4,cat:'BRIK'},{c:'95292',n:'Brick 2x2 Socket',col:'Dark Bluish Gray',q:5,cat:'BRIK'},{c:'15459',n:'Brick 2x2 Socket',col:'Dark Green',q:10,cat:'BRIK'},{c:'3700',n:'Brick 1x2 Axle',col:'Light Bluish Gray',q:5,cat:'BRIK'},{c:'3700',n:'Brick 1x2 Hole',col:'Light Bluish Gray',q:10,cat:'BRIK'},{c:'3894',n:'Brick 1x6 Holes',col:'Light Bluish Gray',q:10,cat:'BRIK'},{c:'3702',n:'Brick 1x8 Holes',col:'Light Bluish Gray',q:8,cat:'BRIK'},{c:'32018',n:'Brick 1x14 Holes',col:'Light Bluish Gray',q:20,cat:'BRIK'},{c:'40344',n:'Brick 4x6 Open',col:'Light Bluish Gray',q:5,cat:'BRIK'},{c:'40345',n:'Brick 6x8 Open',col:'Light Bluish Gray',q:8,cat:'BRIK'},{c:'11458',n:'Brick 1x2+Plate',col:'Light Bluish Gray',q:6,cat:'BRIK'},{c:'3010',n:'Brick 1x4',col:'Bright Light Blue',q:60,cat:'BRIK'},{c:'3622',n:'Brick 1x3',col:'Bright Light Blue',q:38,cat:'BRIK'},{c:'3066',n:'Brick 1x6',col:'Lime',q:8,cat:'BRIK'},{c:'3001',n:'Brick 2x4',col:'Lime',q:8,cat:'BRIK'},{c:'3006',n:'Brick 1x6',col:'Neon Yellow',q:10,cat:'BRIK'},{c:'3004',n:'Brick 1x2 Trans',col:'Trans-Light Blue',q:20,cat:'BRIK'},{c:'3004',n:'Brick 1x2 Trans',col:'Trans-Red',q:20,cat:'BRIK'},{c:'15459',n:'Brick 2x2 Ball H',col:'Red',q:4,cat:'BRIK'},
+  {c:'2780',n:'Pin Short',col:'Black',q:20,cat:'PIN'},{c:'6628',n:'Pin Tow Ball',col:'Black',q:4,cat:'PIN'},{c:'15100',n:'Pin Friction Hole',col:'Black',q:5,cat:'PIN'},{c:'6558',n:'Pin 3L Friction',col:'Blue',q:40,cat:'PIN'},{c:'32054',n:'Pin 3L Stop',col:'Orange',q:8,cat:'PIN'},{c:'61184',n:'Pin 1/2 Bar',col:'Light Bluish Gray',q:20,cat:'PIN'},{c:'4274',n:'Pin 1/2 NoFrict',col:'Light Bluish Gray',q:20,cat:'PIN'},{c:'15100',n:'Pin 3L Center',col:'Light Bluish Gray',q:4,cat:'PIN'},{c:'15100',n:'Pin Friction',col:'Yellow',q:4,cat:'PIN'},{c:'4274',n:'Pin 1/2 NoFrict',col:'Yellow',q:40,cat:'PIN'},
+  {c:'32184',n:'Conn Perp 3L',col:'Black',q:8,cat:'CONN'},{c:'63869',n:'Conn Triple',col:'Black',q:20,cat:'CONN'},{c:'6538c',n:'Conn 2L Smooth',col:'Black',q:10,cat:'CONN'},{c:'6538c',n:'Conn 3L',col:'Black',q:6,cat:'CONN'},{c:'32015',n:'Conn 112.5deg',col:'Dark Bluish Gray',q:4,cat:'CONN'},{c:'10197',n:'Conn Hub 2 Opp',col:'Dark Bluish Gray',q:10,cat:'CONN'},{c:'10288',n:'Conn Hub 2 Perp',col:'Dark Bluish Gray',q:10,cat:'CONN'},{c:'22961',n:'Conn Hub 1L',col:'Dark Bluish Gray',q:10,cat:'CONN'},{c:'92013',n:'Conn Ball Socket',col:'Dark Bluish Gray',q:4,cat:'CONN'},{c:'22961',n:'Conn Hub 1L',col:'Light Bluish Gray',q:10,cat:'CONN'},{c:'6536',n:'Conn Perp',col:'Light Bluish Gray',q:20,cat:'CONN'},{c:'64210',n:'Conn Block',col:'Light Bluish Gray',q:5,cat:'CONN'},{c:'6538c',n:'Conn 2L',col:'Orange',q:6,cat:'CONN'},{c:'98286',n:'Conn Hub 4Bar',col:'Reddish Brown',q:4,cat:'CONN'},{c:'32184',n:'Conn Perp Center',col:'White',q:10,cat:'CONN'},{c:'32015',n:'Conn 90deg',col:'Yellow',q:8,cat:'CONN'},
+  {c:'23948',n:'Pin Conn 3L',col:'Black',q:10,cat:'SPEC'},{c:'32530',n:'Pin Conn Block',col:'Black',q:4,cat:'SPEC'},{c:'32271',n:'Pin Conn Bent',col:'Black',q:6,cat:'SPEC'},{c:'32174',n:'Pin Conn Dbl',col:'Black',q:2,cat:'SPEC'},{c:'32124',n:'Plate 1x5 Axle',col:'Black',q:20,cat:'SPEC'},{c:'32001',n:'Plate 2x6 5H',col:'Black',q:20,cat:'SPEC'},{c:'3829c01',n:'Steering Wheel',col:'Black',q:1,cat:'SPEC'},{c:'3711',n:'Link Chain',col:'Black',q:40,cat:'SPEC'},{c:'88323',n:'Link Tread',col:'Orange',q:6,cat:'SPEC'},{c:'3709b',n:'Plate 2x4 3H',col:'Dark Bluish Gray',q:12,cat:'SPEC'},{c:'4265c',n:'Bush 1/2',col:'Light Bluish Gray',q:20,cat:'SPEC'},{c:'32125',n:'Rotor 3 Blade',col:'Light Bluish Gray',q:4,cat:'SPEC'},{c:'32174',n:'Pin Conn Dbl',col:'Light Bluish Gray',q:3,cat:'SPEC'},{c:'32069',n:'Steering Arm',col:'Light Gray',q:4,cat:'SPEC'},
+];
+parts.forEach(function(p){p.bq=0;});
+
+/* ═══════════════════════════════════════════════
+   VIDEO PROJECTS
+   ═══════════════════════════════════════════════ */
+var PROJECTS=[
+  {icon:'⚙️',name:'20 Mekanik Prensip',sub:'BEC Mechanical Principles',diff:4,cat3:'GEAR',col3:'Black',tags:['gear','chain','crank','linkage'],tc:['tg','to','tg','tb'],desc:'Zincir tahrik, bevel dişli, krank-biyel, turntable, lineer aktüatör mekanizmalarını tek sahne serisinde. Her ~10 sn, J-cut geçiş.',parts:[{n:'XL Motor ×1',cat:'MOT',ok:true},{n:'Link Chain ×40',cat:'SPEC',ok:true},{n:'Gearbox ×4',cat:'GEAR',ok:true},{n:'Turntable 28T',cat:'GEAR',ok:true},{n:'Lineer Aktuator ×2',cat:'GEAR',ok:true},{n:'Crankshaft ×4',cat:'GEAR',ok:true}],bec:'Sabit kamera, dönen mekanizma. Mat siyah arka plan. 2× softbox 45°. Slow-mo kapanış.'},
+  {icon:'🚗',name:'Engel Tırmanma',sub:'4WD iteratif · BEC Obstacle',diff:3,cat3:'WEEL',col3:'Yellow',tags:['4WD','wheel','motor','iterate'],tc:['to','tg','tb','to'],desc:'4WD araba, 20 sarı rim. Düz → ramp → blok → yüksek engel. Her başarısızda yapıyı değiştir.',parts:[{n:'XL Motor ×1',cat:'MOT',ok:true},{n:'L Motor ×1',cat:'MOT',ok:true},{n:'Hub',cat:'MOT',ok:true},{n:'Tekerlek ×20',cat:'WEEL',ok:true},{n:'Liftarm yapı',cat:'LIFT',ok:true}],bec:'Her iterasyon aynı açı. Failure sahnelerini kes atma.'},
+  {icon:'💪',name:'Maksimum Yük',sub:'Vinç · gear ratio · Hoist',diff:2,cat3:'GEAR',col3:'Light Bluish Gray',tags:['hoist','ratio','load','XL'],tc:['tg','tg','to','tb'],desc:'XL motor, gear oranı değiştirerek max yük. Gearbox + bevel kombinasyonları.',parts:[{n:'XL Motor ×1',cat:'MOT',ok:true},{n:'Gearbox ×4',cat:'GEAR',ok:true},{n:'Gear 12T/16T',cat:'GEAR',ok:true},{n:'Chain ×40',cat:'SPEC',ok:true}],bec:'Overlay: ratio × torque = load. Failure slow-mo.'},
+  {icon:'🌀',name:'Motor RPM Karşılaştırma',sub:'M · L · XL görsel test',diff:1,cat3:'MOT',col3:'Black',tags:['motor','RPM','compare','rotor'],tc:['tg','tg','tg','to'],desc:'M, L, XL motorları rotor blade\'e bağla. Kamera hava akışının önünde.',parts:[{n:'M Motor ×2',cat:'MOT',ok:true},{n:'L Motor ×1',cat:'MOT',ok:true},{n:'XL Motor ×1',cat:'MOT',ok:true},{n:'Rotor ×8',cat:'LIFT',ok:true}],bec:'3× split-screen. Müzik tempo senkron. Konfeti thumbnail.'},
+  {icon:'🔗',name:'Zincir vs Dişli',sub:'Güç transferi karşılaştırma',diff:2,cat3:'SPEC',col3:'Black',tags:['chain','gear','efficiency','fail'],tc:['to','tb','to','tg'],desc:'40× zincir + dişli sistemini karşılaştır. Zinciri kasıtlı çıkar.',parts:[{n:'XL Motor ×1',cat:'MOT',ok:true},{n:'Chain ×40',cat:'SPEC',ok:true},{n:'Cog 12T ×4',cat:'GEAR',ok:true},{n:'Gearbox ×4',cat:'GEAR',ok:true}],bec:'Slow-mo zincir kopma. Failure+fix format.'},
+];
+
+/* ═══════════════════════════════════════════════
+   SCAN STATE
+   ═══════════════════════════════════════════════ */
+var scanData={
+  photoB64:null,
+  photoMime:'image/jpeg',
+  annotations:[], /* [{id,code,name,conf,color,pct:{cx,cy},inStock,stockQty,added}] */
+};
+
+function loadPhoto(evt){
+  var file=evt.target.files[0];if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var dataUrl=e.target.result;
+    var comma=dataUrl.indexOf(',');
+    scanData.photoB64=dataUrl.substring(comma+1);
+    scanData.photoMime=file.type||'image/jpeg';
+    scanData.annotations=[];
+    var img=document.getElementById('scan-img');
+    img.onload=function(){
+      document.getElementById('scan-placeholder').style.display='none';
+      clearAnnotations();
+      document.getElementById('btn-rescan').style.display='flex';
+      document.getElementById('btn-scan-clear').style.display='flex';
+      document.getElementById('scan-status').innerHTML='<b>'+file.name.substring(0,20)+'</b> · AI tanıma başlatılıyor...';
+      doScan();
+    };
+    img.src=dataUrl;
+    img.style.display='block';
+  };
+  reader.readAsDataURL(file);
+  evt.target.value='';
+}
+
+function clearScan(){
+  scanData.photoB64=null;scanData.annotations=[];
+  var img=document.getElementById('scan-img');img.src='';img.style.display='none';
+  clearAnnotations();
+  document.getElementById('scan-placeholder').style.display='flex';
+  document.getElementById('btn-rescan').style.display='none';
+  document.getElementById('btn-scan-clear').style.display='none';
+  document.getElementById('scan-status').textContent='Fotoğraf yükle → AI otomatik tanır';
+  document.getElementById('btn-add-missing').style.display='none';
+  document.getElementById('btn-export-scan').style.display='none';
+  document.getElementById('scan-foot-hint').style.display='flex';
+}
+
+function clearAnnotations(){
+  document.getElementById('arrow-svg').innerHTML='';
+  document.getElementById('label-layer').innerHTML='';
+}
+
+/* ═══════════════════════════════════════════════
+   AI SCAN — API CALL
+   ═══════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════
+   GEMINI FREE API — google/gemini-1.5-flash
+   FREE: 15 req/min, 1500 req/day, no credit card
+   Key: aistudio.google.com/apikey
+   ═══════════════════════════════════════════════ */
+function getApiKey(){
+  return (document.getElementById('apikey-input').value||'').trim();
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  var inp=document.getElementById('apikey-input');
+  if(!inp) return;
+  /* Try localStorage for convenience */
+  var saved=localStorage.getItem('l3it_gemini_key');
+  if(saved){inp.value=saved;updateKeyStatus(saved);}
+  inp.addEventListener('input',function(){
+    var k=this.value.trim();
+    updateKeyStatus(k);
+    if(k.length>10) localStorage.setItem('l3it_gemini_key',k);
+    else localStorage.removeItem('l3it_gemini_key');
+  });
+});
+
+function updateKeyStatus(k){
+  var st=document.getElementById('apikey-status');
+  if(!k){st.textContent='—';st.style.color='var(--dim)';}
+  else if(k.startsWith('AIza')){st.textContent='✔ OK';st.style.color='var(--green)';}
+  else{st.textContent='⚠';st.style.color='var(--a2)';}
+}
+
+function doScan(){
+  if(!scanData.photoB64){toast('Once fotograf yukle!',true);return;}
+  var apiKey=getApiKey();
+  if(!apiKey){toast('Gemini key gir - UCRETSIZ',true);return;}
+
+  clearAnnotations();
+  scanData.annotations=[];
+  var proc=document.getElementById('scan-proc');
+  proc.classList.add('show');
+  document.getElementById('scan-status').innerHTML='<b>Gemini analiz ediyor...</b>';
+  document.getElementById('btn-add-missing').style.display='none';
+  document.getElementById('btn-export-scan').style.display='none';
+  document.getElementById('scan-foot-hint').style.display='flex';
+
+  var partList='My LEGO inventory BrickLink codes: '+
+    parts.map(function(p){return p.c;}).join(',');
+
+  var prompt=
+    'You are a LEGO Technic part identification expert.'+
+    'Identify ALL individual LEGO Technic parts visible in this photo.'+
+    partList+
+    'For EACH distinct part in the image:'+
+    '- code: BrickLink part number (e.g. 3705, 2780, 32278, 43093)'+
+    '- name: short English name (max 4 words)'+
+    '- color: exactly one of: Black, Yellow, Red, Blue, White, Orange, Light Bluish Gray, Dark Bluish Gray, Reddish Brown, Tan, Lime, Green'+
+    '- confidence: high, mid, or low'+
+    '- cx: integer 0-100, part center X as percent of image width'+
+    '- cy: integer 0-100, part center Y as percent of image height'+
+    'Return ONLY a raw JSON array. No markdown. No explanation.'+
+    'Example: [{"code":"3705","name":"Axle 4L","color":"Black","confidence":"high","cx":30,"cy":45}]';
+
+  var url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(apiKey);
+
+  var body=JSON.stringify({
+    contents:[{
+      parts:[
+        {inline_data:{mime_type:scanData.photoMime,data:scanData.photoB64}},
+        {text:prompt}
+      ]
+    }],
+    generationConfig:{temperature:0.1,maxOutputTokens:1500}
+  });
+
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body})
+  .then(function(r){
+    if(!r.ok){
+      return r.json().then(function(e){
+        throw new Error((e.error&&e.error.message)||('HTTP '+r.status));
+      }).catch(function(e2){if(e2.message) throw e2; throw new Error('HTTP '+r.status);});
+    }
+    return r.json();
+  })
+  .then(function(data){
+    proc.classList.remove('show');
+    var txt='';
+    try{ txt=data.candidates[0].content.parts[0].text||''; }
+    catch(e){
+      var em=(data.error&&data.error.message)||'Yanit yapisi beklenmedik';
+      throw new Error(em);
+    }
+    /* strip markdown fences using hex escapes */
+    txt=txt.replace(/\x60\x60\x60json\s*/gi,'').replace(/\x60\x60\x60/g,'').trim();
+    var ma=txt.match(/\[[\s\S]*\]/);
+    if(ma) txt=ma[0];
+    var parsed;
+    try{ parsed=JSON.parse(txt); }
+    catch(e){
+      console.error('L-3IT parse error raw:',txt);
+      document.getElementById('scan-status').textContent='Parse hatasi - console bak';
+      toast('JSON parse hatasi.',true);
+      return;
+    }
+    if(!Array.isArray(parsed)||parsed.length===0){
+      toast('Parca bulunamadi. Net fotograf dene.',true);
+      document.getElementById('scan-status').textContent='Parca bulunamadi';
+      return;
+    }
+    buildAnnotations(parsed);
+  })
+  .catch(function(err){
+    proc.classList.remove('show');
+    var msg=err.message||'Bilinmeyen hata';
+    console.error('L-3IT error:',err);
+    if(msg.indexOf('API_KEY_INVALID')>=0||msg.indexOf('400')>=0){
+      toast('Gemini key hatali.',true);
+    } else if(msg.indexOf('QUOTA')>=0||msg.indexOf('429')>=0){
+      toast('Gunluk limit doldu. Yarin dene.',true);
+    } else if(msg.indexOf('NetworkError')>=0||msg.indexOf('Failed to fetch')>=0||msg.indexOf('fetch')>=0){
+      document.getElementById('scan-status').innerHTML=
+        '<b style="color:var(--red)">NetworkError</b> — '+
+        '<a href="https://github.com/new" target="_blank" style="color:var(--cyan)">GitHub Pages yukle</a>';
+      toast('file:// blokluyor. GitHub Pages gerekli.',true);
+    } else {
+      toast('Hata: '+msg.substring(0,55),true);
+    }
+    document.getElementById('scan-status').textContent=
+      document.getElementById('scan-status').textContent||('Hata: '+msg.substring(0,40));
+  });
+}
+
+
+/* ═══════════════════════════════════════════════
+   BUILD ARROWS + LABELS
+   ═══════════════════════════════════════════════ */
+function findInStock(code){
+  for(var i=0;i<parts.length;i++) if(parts[i].c===code) return parts[i];
+  return null;
+}
+
+function buildAnnotations(apiList){
+  scanData.annotations=[];
+  apiList.forEach(function(r,i){
+    var found=findInStock(r.code||'');
+    scanData.annotations.push({
+      id:i,code:r.code||'',name:r.name||'?',conf:r.confidence||'low',
+      color:r.color||'—',
+      pct:{cx:Math.min(95,Math.max(5,r.cx||50)),cy:Math.min(95,Math.max(5,r.cy||50))},
+      inStock:!!found,stockQty:found?found.q:0,partRef:found,added:false
+    });
+  });
+  renderAllAnnotations();
+  var miss=scanData.annotations.filter(function(a){return !a.inStock;}).length;
+  document.getElementById('scan-status').innerHTML=
+    '<b>'+scanData.annotations.length+'</b> parça tanındı · '+
+    '<span style="color:var(--green)">'+((scanData.annotations.length-miss))+' mevcut</span> · '+
+    '<span style="color:var(--red)">'+miss+' eksik</span>';
+  document.getElementById('scan-foot-hint').style.display='none';
+  if(miss>0){document.getElementById('btn-add-missing').style.display='flex';}
+  document.getElementById('btn-export-scan').style.display='flex';
+}
+
+function renderAllAnnotations(){
+  clearAnnotations();
+  var area=document.getElementById('scan-area');
+  var W=area.clientWidth;var H=area.clientHeight;
+  var svg=document.getElementById('arrow-svg');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('width',W);svg.setAttribute('height',H);
+
+  /* Define arrowhead marker */
+  svg.innerHTML='<defs>'+
+    ANN_COLORS.map(function(c,i){
+      return '<marker id="ah'+i+'" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">'+
+        '<path d="M0,0 L6,3 L0,6 Z" fill="'+c+'"/>'+
+        '</marker>';
+    }).join('')+
+    '</defs>';
+
+  var layer=document.getElementById('label-layer');
+
+  scanData.annotations.forEach(function(ann,i){
+    var col=ANN_COLORS[i%ANN_COLORS.length];
+    var px=ann.pct.cx/100*W; /* part center in pixels */
+    var py=ann.pct.cy/100*H;
+
+    /* Compute label position: alternate left/right, avoid edges */
+    var labelW=155;var labelH=30;
+    var side=(i%2===0)?'right':'left';
+    /* offset from center */
+    var ox=side==='right'?40:-40-labelW;
+    var oy=(i%3===0)?-20:(i%3===1)?10:-40;
+    var lx=px+ox;var ly=py+oy;
+    /* clamp inside area */
+    lx=Math.max(4,Math.min(W-labelW-4,lx));
+    ly=Math.max(4,Math.min(H-labelH-4,ly));
+
+    /* Arrow: from label edge toward part center */
+    var arrowStartX=side==='right'?lx:lx+labelW;
+    var arrowStartY=ly+labelH/2;
+    /* endpoint: part center, stop slightly before */
+    var dx=px-arrowStartX;var dy=py-arrowStartY;
+    var len=Math.sqrt(dx*dx+dy*dy)||1;
+    var endX=px-dx/len*8;var endY=py-dy/len*8;
+
+    /* Draw dot at part center */
+    var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',px);dot.setAttribute('cy',py);
+    dot.setAttribute('r','5');dot.setAttribute('fill',col);dot.setAttribute('opacity','.8');
+    svg.appendChild(dot);
+    var dot2=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot2.setAttribute('cx',px);dot2.setAttribute('cy',py);
+    dot2.setAttribute('r','2.5');dot2.setAttribute('fill','#fff');dot2.setAttribute('opacity','.9');
+    svg.appendChild(dot2);
+
+    /* Line with arrowhead */
+    var line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',arrowStartX);line.setAttribute('y1',arrowStartY);
+    line.setAttribute('x2',endX);line.setAttribute('y2',endY);
+    line.setAttribute('stroke',col);line.setAttribute('stroke-width','1.5');
+    line.setAttribute('marker-end','url(#ah'+(i%ANN_COLORS.length)+')');
+    line.setAttribute('opacity','.85');
+    svg.appendChild(line);
+
+    /* HTML Label box */
+    var label=document.createElement('div');
+    label.className='ann-label';
+    label.style.left=lx+'px';
+    label.style.top=ly+'px';
+    label.id='ann-label-'+i;
+
+    var stockHtml=ann.inStock?
+      '<span class="ann-stock ok">✔'+ann.stockQty+'</span>':
+      '<span class="ann-stock miss">✘</span>';
+    var addClass=ann.added?'done':'';
+    var addTxt=ann.added?'✔':'＋';
+
+    label.innerHTML=
+      '<div class="ann-box" style="border-color:'+col+'">' +
+        '<span class="ann-num" style="color:'+col+'">'+(i+1)+'</span>'+
+        '<input class="ann-input" id="ann-inp-'+i+'" value="'+escapeHtml(ann.code)+'"'+
+          ' onchange="updateCode('+i+',this.value)"'+
+          ' onblur="updateCode('+i+',this.value)"'+
+          ' placeholder="BL kodu">'+
+        stockHtml+
+        '<div class="ann-goto" style="border-color:'+col+';color:'+col+'" onclick="goBrickOwl('+i+')">→</div>'+
+        '<div class="ann-add '+addClass+'" id="ann-add-'+i+'" onclick="addAnn('+i+')">'+addTxt+'</div>'+
+      '</div>';
+    layer.appendChild(label);
+  });
+}
+
+function escapeHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ── Update code after user edit ── */
+function updateCode(idx,val){
+  val=val.trim();
+  scanData.annotations[idx].code=val;
+  var found=findInStock(val);
+  scanData.annotations[idx].inStock=!!found;
+  scanData.annotations[idx].stockQty=found?found.q:0;
+  scanData.annotations[idx].partRef=found;
+  /* Update stock badge in label */
+  var label=document.getElementById('ann-label-'+idx);
+  if(!label) return;
+  var stockEl=label.querySelector('.ann-stock');
+  if(stockEl){
+    stockEl.className='ann-stock '+(found?'ok':'miss');
+    stockEl.textContent=found?'✔'+found.q:'✘';
+  }
+}
+
+/* ── BrickOwl TR ── */
+function goBrickOwl(idx){
+  var code=scanData.annotations[idx].code;
+  if(!code||code==='?'){toast('Geçerli BL kodu gir.',true);return;}
+  /* BrickOwl catalog search with TR country filter */
+  var url='https://www.brickowl.com/search/catalog?query='+encodeURIComponent(code)+'&country=TR';
+  window.open(url,'_blank');
+}
+
+/* ── Add single to basket ── */
+function addAnn(idx){
+  var ann=scanData.annotations[idx];
+  if(ann.added){toast('Zaten eklendi.',true);return;}
+  if(ann.inStock&&ann.stockQty>0){toast('Envanterde mevcut (×'+ann.stockQty+')','info');return;}
+  if(ann.partRef){ann.partRef.bq++;buildList();}
+  ann.added=true;
+  var btn=document.getElementById('ann-add-'+idx);
+  if(btn){btn.textContent='✔';btn.classList.add('done');}
+  updateHeader();
+  toast('＋ Sepete: '+ann.code);
+}
+
+/* ── Add all missing ── */
+function addAllMissing(){
+  var added=0;
+  scanData.annotations.forEach(function(ann,i){
+    if(!ann.inStock&&!ann.added){addAnn(i);added++;}
+  });
+  if(!added) toast('Tüm eksikler zaten eklendi.','info');
+  else toast('＋ '+added+' eksik parça sepete eklendi');
+}
+
+/* ═══════════════════════════════════════════════
+   APP STATE
+   ═══════════════════════════════════════════════ */
+var selIdx=0,curCat='ALL',filtered=[],searchQ='',csvData='',activeTab='inv',activeProjIdx=-1,curBLCode='';
+
+function openBL(e){e.preventDefault();window.open('https://www.bricklink.com/v2/catalog/catalogitem.page?P='+encodeURIComponent(curBLCode),'_blank');return false;}
+
+/* ═══════════════════════════════════════════════
+   TAB
+   ═══════════════════════════════════════════════ */
+function showTab(t){
+  activeTab=t;
+  var map={inv:'inv-screen',scan:'scan-screen',bsk:'bsk-screen',proj:'proj-screen'};
+  for(var k in map){document.getElementById(map[k]).classList.toggle('vis',k===t);document.getElementById('tab-'+k).classList.toggle('on',k===t);}
+  if(t==='bsk') renderBasket();
+  if(t==='proj'){renderProjList();closeProjDetail();}
+  if(t==='scan'){setTimeout(function(){if(scanData.annotations.length) renderAllAnnotations();},50);}
+}
+
+/* ═══════════════════════════════════════════════
+   INVENTORY
+   ═══════════════════════════════════════════════ */
+function buildCatTabs(){
+  var el=document.getElementById('frow');el.innerHTML='';
+  for(var ci=0;ci<CATS.length;ci++){
+    var cat=CATS[ci];var count=0;
+    for(var pi=0;pi<parts.length;pi++) if(cat.id==='ALL'||parts[pi].cat===cat.id) count++;
+    var b=document.createElement('div');b.className='catb'+(cat.id===curCat?' on':'');
+    b.innerHTML=cat.label+'<span class="cbadge">'+count+'</span>';
+    b.onclick=(function(id){return function(){setCat(id);};})(cat.id);
+    el.appendChild(b);
+  }
+}
+function setCat(id){curCat=id;document.querySelectorAll('.catb').forEach(function(b,i){b.classList.toggle('on',CATS[i].id===id);});selIdx=0;buildList();}
+function qcls(q){return q>=10?'hi':q>=5?'mid':'lo';}
+function buildList(){
+  var q=searchQ.toLowerCase().trim();filtered=[];
+  for(var i=0;i<parts.length;i++){var p=parts[i];if(curCat!=='ALL'&&p.cat!==curCat)continue;if(q&&p.n.toLowerCase().indexOf(q)<0&&p.c.toLowerCase().indexOf(q)<0&&p.col.toLowerCase().indexOf(q)<0)continue;filtered.push(i);}
+  var el=document.getElementById('plist');el.innerHTML='';
+  if(!filtered.length){el.innerHTML='<div style="text-align:center;padding:32px 20px;color:var(--dim);font-size:11px">Bulunamadı.</div>';updateHeader();return;}
+  if(selIdx>=filtered.length) selIdx=0;
+  var frag=document.createDocumentFragment();
+  for(var i=0;i<filtered.length;i++){
+    var pi=filtered[i];var p2=parts[pi];
+    var div=document.createElement('div');div.className='pitem'+(i===selIdx?' sel':'')+(p2.bq>0?' bsk':'');
+    div.innerHTML='<div class="pthumb">'+(CAT_EMOJI[p2.cat]||'📦')+'</div>'+
+      '<div class="pb"><div class="pb-code">'+p2.c+'</div><div class="pb-name">'+p2.n+'</div>'+
+      '<div class="pb-col"><span class="pcdot" style="background:'+chexCSS(p2.col)+'"></span>'+p2.col+'</div></div>'+
+      '<div class="pr"><div class="pqty '+qcls(p2.q)+'">'+p2.q+'</div>'+(p2.bq>0?'<div class="pbdot"></div>':'')+'</div>';
+    div.onclick=(function(fi2){return function(){selIdx=fi2;buildList();};})(i);
+    frag.appendChild(div);
+  }
+  el.appendChild(frag);
+  updateDetail(filtered[selIdx]);updateHeader();
+  var items=el.querySelectorAll('.pitem');
+  if(items[selIdx]) items[selIdx].scrollIntoView({block:'nearest'});
+}
+function catLabel(id){for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i].label;return '?';}
+function updateDetail(pi){
+  if(pi===undefined||pi<0) return;var p=parts[pi];var lbl=catLabel(p.cat);
+  T3.setPart(p.cat,p.col,lbl);curBLCode=p.c;
+  document.getElementById('d-bl').textContent=p.c;document.getElementById('d-name').textContent=p.n;
+  document.getElementById('d-cdot').style.background=chexCSS(p.col);document.getElementById('d-col').textContent=p.col;
+  var qEl=document.getElementById('d-qty');qEl.textContent=p.q;qEl.className='qnum '+qcls(p.q);
+  document.getElementById('d-catb').textContent=lbl;
+  var st=document.getElementById('d-st');
+  if(p.bq>0){st.textContent='EKSİK ×'+p.bq;st.className='bdg bdg-miss';}else{st.textContent='MEVCUT';st.className='bdg bdg-ok';}
+}
+function updateHeader(){
+  document.getElementById('h-total').textContent=filtered.length;
+  var bc=0;for(var i=0;i<parts.length;i++) if(parts[i].bq>0) bc++;
+  document.getElementById('h-bc').textContent=bc;var badge=document.getElementById('bsk-badge');
+  badge.textContent=bc;badge.classList.toggle('show',bc>0);
+}
+
+/* ═══════════════════════════════════════════════
+   BASKET
+   ═══════════════════════════════════════════════ */
+function bAdd(){if(!filtered.length)return;var p=parts[filtered[selIdx]];p.bq++;buildList();toast('＋ Eklendi (×'+p.bq+')');}
+function bRem(){if(!filtered.length)return;var p=parts[filtered[selIdx]];if(p.bq>0){p.bq--;buildList();toast('－ Azaltıldı');}else toast('Sepette değil.',true);}
+function clearBsk(){for(var i=0;i<parts.length;i++)parts[i].bq=0;renderBasket();buildList();toast('Sepet temizlendi');}
+function renderBasket(){
+  var el=document.getElementById('bsk-list');
+  var basket=[];for(var i=0;i<parts.length;i++) if(parts[i].bq>0) basket.push(parts[i]);
+  el.innerHTML='';
+  if(!basket.length){el.innerHTML='<div class="bsk-empty">Sepet boş.<br>📷 Tara veya Envanter ile ekle</div>';return;}
+  var frag=document.createDocumentFragment();
+  basket.forEach(function(p){
+    var d=document.createElement('div');d.className='bitem';
+    d.innerHTML='<div class="bi-info"><div class="bi-code">'+p.c+'</div><div class="bi-name">'+p.n+'</div>'+
+      '<div class="bi-col"><span style="width:7px;height:7px;border-radius:50%;background:'+chexCSS(p.col)+';display:inline-block;flex-shrink:0"></span>'+p.col+'</div></div>'+
+      '<div class="bi-nums"><div class="bi-own">sahip: '+p.q+'</div><div class="bi-miss">EKSİK: '+p.bq+'</div></div>'+
+      '<div class="bi-del" onclick="rmBsk('+parts.indexOf(p)+')">✕</div>';
+    frag.appendChild(d);
+  });
+  el.appendChild(frag);
+}
+function rmBsk(pi){parts[pi].bq=0;renderBasket();buildList();toast('Çıkarıldı');}
+
+/* ═══════════════════════════════════════════════
+   SEARCH
+   ═══════════════════════════════════════════════ */
+function clearSearch(){document.getElementById('search').value='';searchQ='';selIdx=0;document.getElementById('search-clear').style.display='none';buildList();}
+
+/* ═══════════════════════════════════════════════
+   PROJECTS
+   ═══════════════════════════════════════════════ */
+var tagCls={tg:'tg',to:'to',tb:'tb',tr:'tr'};
+function renderProjList(){
+  var el=document.getElementById('proj-list-wrap');el.innerHTML='';
+  var total=0;for(var i=0;i<parts.length;i++) total+=parts[i].q;
+  var s=document.createElement('div');
+  s.style.cssText='background:var(--card);border:1px solid var(--border);padding:10px;margin-bottom:5px;border-radius:1px';
+  s.innerHTML='<div style="font-family:var(--head);font-size:8px;color:var(--dim);letter-spacing:2px;margin-bottom:5px">ENVANTER ÖZET</div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px">'+
+    function(){var h='';for(var i=1;i<CATS.length;i++){var cat=CATS[i];var cnt=0;for(var j=0;j<parts.length;j++) if(parts[j].cat===cat.id) cnt+=parts[j].q;h+='<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:9px"><span style="color:var(--dim)">'+cat.label+'</span><span style="color:var(--text);font-family:var(--head)">'+cnt+'</span></div>';}return h;}()+
+    '</div><div style="margin-top:6px;font-size:9px;color:var(--cyan)">~'+total+' parça · '+parts.length+' tip</div>';
+  el.appendChild(s);
+  var t=document.createElement('div');t.style.cssText='font-family:var(--head);font-size:8px;letter-spacing:2px;color:var(--dim);padding:10px 10px 5px;border-bottom:1px solid var(--border)';t.textContent='🎬 VİDEO PROJELERİ';el.appendChild(t);
+  PROJECTS.forEach(function(pj,idx){
+    var bars='';for(var i=0;i<5;i++) bars+='<div class="ds'+(i<pj.diff?' f':'')+'"></div>';
+    var tags='';pj.tags.forEach(function(tg,i){tags+='<span class="tag '+tagCls[pj.tc[i]]+'">'+tg+'</span>';});
+    var card=document.createElement('div');card.className='pj-card';
+    card.innerHTML='<div class="pj-head"><div class="pj-icon">'+pj.icon+'</div><div class="pj-meta"><div class="pj-name">'+pj.name+'</div><div class="pj-sub">'+pj.sub+'</div></div></div>'+
+      '<div class="pj-tags">'+tags+'<div class="dbar" style="margin-left:auto">'+bars+'</div></div>';
+    card.onclick=(function(i2){return function(){openProjDetail(i2);};})(idx);
+    el.appendChild(card);
+  });
+}
+function openProjDetail(idx){
+  activeProjIdx=idx;var pj=PROJECTS[idx];
+  document.getElementById('proj-list-wrap').style.display='none';
+  document.getElementById('pj-detail').classList.add('vis');
+  T3.setPjPart(pj.cat3||'GEAR',pj.col3||'Light Bluish Gray');
+  document.getElementById('pj-d-name').textContent=pj.icon+' '+pj.name;
+  document.getElementById('pj-d-sub').textContent=pj.sub;
+  var tEl=document.getElementById('pj-d-tags');tEl.innerHTML='';
+  pj.tags.forEach(function(tg,i){var s=document.createElement('span');s.className='tag '+tagCls[pj.tc[i]];s.textContent=tg;tEl.appendChild(s);});
+  var dEl=document.getElementById('pj-d-diff');dEl.innerHTML='';
+  for(var i=0;i<5;i++){var d=document.createElement('div');d.className='ds2'+(i<pj.diff?' f':'');dEl.appendChild(d);}
+  document.getElementById('pj-desc').textContent=pj.desc;
+  var pEl=document.getElementById('pj-parts');pEl.innerHTML='';
+  pj.parts.forEach(function(pt){
+    var row=document.createElement('div');row.className='pj-part-row';
+    row.innerHTML='<div class="pj-part-emoji">'+(CAT_EMOJI[pt.cat]||'📦')+'</div><div class="pj-part-name">'+pt.n+'</div><div class="'+(pt.ok?'pj-part-ok':'pj-part-no')+'">'+(pt.ok?'✔ MEVCUT':'✘ EKSİK')+'</div>';
+    pEl.appendChild(row);
+  });
+  document.getElementById('pj-bec').textContent=pj.bec;
+  document.getElementById('pj-bot').scrollTop=0;
+}
+function closeProjDetail(){activeProjIdx=-1;document.getElementById('proj-list-wrap').style.display='';document.getElementById('pj-detail').classList.remove('vis');}
+function addProjToBasket(){
+  if(activeProjIdx<0)return;var pj=PROJECTS[activeProjIdx];var added=0;
+  pj.parts.forEach(function(pt){if(!pt.ok)return;for(var i=0;i<parts.length;i++){if(parts[i].cat===pt.cat&&parts[i].bq===0){parts[i].bq=1;added++;break;}}});
+  buildList();toast(added>0?'✔ '+added+' parça sepete eklendi':'Zaten sepette.',added===0);
+}
+
+/* ═══════════════════════════════════════════════
+   CSV
+   ═══════════════════════════════════════════════ */
+function openExport(){
+  var basket=[];for(var i=0;i<parts.length;i++) if(parts[i].bq>0) basket.push(parts[i]);
+  if(!basket.length){toast('Sepet boş!',true);return;}
+  var rows=['BL Kodu,Parça Adı,Renk,Sahip Adet,Eksik Adet'];
+  basket.forEach(function(p){rows.push('"'+p.c+'","'+p.n+'","'+p.col+'",'+p.q+','+p.bq);});
+  csvData=rows.join('\n');
+  document.getElementById('modal-body').textContent=csvData;
+  document.getElementById('modal-ov').classList.add('open');
+}
+function closeMod(){document.getElementById('modal-ov').classList.remove('open');}
+function dlCSV(){
+  try{
+    var b=new Blob([csvData],{type:'text/csv;charset=utf-8;'});var u=URL.createObjectURL(b);
+    var a=document.createElement('a');a.href=u;a.download='LEGO_eksik.csv';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u);},100);
+    toast('CSV indirildi!');closeMod();
+  }catch(e){toast('Metni kopyalayın.',true);}
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════════ */
+var _tt=null;
+function toast(msg,type){
+  var el=document.getElementById('toast');el.textContent=msg;
+  var cls='show';if(type===true)cls='show err';else if(type==='info')cls='show info';
+  el.className=cls;if(_tt)clearTimeout(_tt);_tt=setTimeout(function(){el.className='';},2600);
+}
+
+/* ═══════════════════════════════════════════════
+   KEYBOARD
+   ═══════════════════════════════════════════════ */
+document.addEventListener('keydown',function(e){
+  if(activeTab!=='inv')return;
+  var ci;
+  switch(e.key){
+    case 'ArrowDown':e.preventDefault();if(selIdx<filtered.length-1){selIdx++;buildList();}break;
+    case 'ArrowUp':e.preventDefault();if(selIdx>0){selIdx--;buildList();}break;
+    case 'ArrowRight':ci=0;for(var i=0;i<CATS.length;i++) if(CATS[i].id===curCat){ci=i;break;}setCat(CATS[(ci+1)%CATS.length].id);break;
+    case 'ArrowLeft':ci=0;for(var i=0;i<CATS.length;i++) if(CATS[i].id===curCat){ci=i;break;}setCat(CATS[(ci-1+CATS.length)%CATS.length].id);break;
+    case 'a':case 'A':bAdd();break;case 'b':case 'B':bRem();break;case 'x':case 'X':openExport();break;
+    case 'Escape':closeMod();if(activeTab==='proj')closeProjDetail();break;
+  }
+});
+document.getElementById('search').addEventListener('input',function(){
+  searchQ=this.value;selIdx=0;document.getElementById('search-clear').style.display=searchQ?'block':'none';buildList();
+});
+document.getElementById('modal-ov').addEventListener('click',function(e){if(e.target===this)closeMod();});
+window.addEventListener('resize',function(){if(scanData.annotations.length&&activeTab==='scan')renderAllAnnotations();});
+
+/* ═══════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════ */
+T3.init();
+buildCatTabs();
+buildList();
+renderProjList();
+</script>
+</body>
+</html>
