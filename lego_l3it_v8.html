@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>L-3IT · LEGO Technic</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{
+  --bg:#07090a;--panel:#0d1117;--card:#111820;--border:#1a2535;
+  --accent:#f5a623;--a2:#ffe45e;--green:#3ddc84;--red:#ff4757;
+  --blue:#4dd0ff;--cyan:#00e5c8;--dim:#3d5065;--text:#b0c4d8;
+  --mono:'JetBrains Mono',monospace;--head:'Orbitron',sans-serif;
+  --sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;height:-webkit-fill-available}
+body{height:100dvh;min-height:-webkit-fill-available;background:var(--bg);
+  color:var(--text);font-family:var(--mono);font-size:13px;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:540px;margin:0 auto}
+
+/* TOP BAR */
+#topbar{background:var(--panel);border-bottom:2px solid var(--accent);
+  padding:7px 12px;padding-top:max(7px,var(--sat));
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{font-family:var(--head);font-size:16px;font-weight:900;letter-spacing:3px;
+  color:var(--accent);text-shadow:0 0 20px rgba(245,166,35,.5)}
+.logo em{color:var(--a2);font-style:normal}
+.top-info{font-size:9px;color:var(--dim);text-align:right;line-height:1.8}
+.top-info b{color:var(--red)}
+
+/* NAV */
+#nav{display:flex;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+.ntab{flex:1;padding:8px 2px 7px;font-family:var(--head);font-size:8px;letter-spacing:.5px;
+  text-align:center;color:var(--dim);cursor:pointer;
+  border-right:1px solid var(--border);transition:color .12s;
+  border-bottom:2px solid transparent;min-height:42px;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px}
+.ntab:last-child{border-right:none}
+.ntab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.ntab-ico{font-size:14px;line-height:1}
+.nbadge{background:var(--red);color:#fff;border-radius:8px;
+  font-size:7px;padding:0 4px;min-width:14px;display:none}
+.nbadge.show{display:inline-block}
+
+/* SCREENS */
+.screen{display:none;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+.screen.vis{display:flex}
+
+/* FOOTER BUTTONS */
+.foot{flex-shrink:0;background:var(--panel);border-top:1px solid var(--border);
+  padding:6px 8px;padding-bottom:max(6px,var(--sab));display:flex;gap:5px}
+.btn{flex:1;padding:10px 4px;font-family:var(--mono);font-size:10px;letter-spacing:.3px;
+  border:1px solid;cursor:pointer;text-align:center;transition:opacity .1s;
+  min-height:42px;border-radius:2px;display:flex;align-items:center;justify-content:center;gap:3px}
+.btn:active{opacity:.6}
+.btn-g{background:rgba(61,220,132,.07);border-color:var(--green);color:var(--green)}
+.btn-r{background:rgba(255,71,87,.07);border-color:var(--red);color:var(--red)}
+.btn-o{background:rgba(245,166,35,.08);border-color:var(--accent);color:var(--accent)}
+.btn-b{background:rgba(77,208,255,.07);border-color:var(--blue);color:var(--blue)}
+.btn-dim{background:transparent;border-color:var(--border);color:var(--dim)}
+
+/* ══════════════ CATALOG ══════════════ */
+/* Search + filter bar */
+#cat-filter{flex-shrink:0;background:var(--panel);border-bottom:1px solid var(--border);
+  padding:7px 8px;display:flex;gap:6px;align-items:center}
+#cat-search{flex:1;background:var(--card);border:1px solid var(--border);
+  color:var(--text);font-family:var(--mono);font-size:12px;
+  padding:7px 10px;outline:none;border-radius:2px;min-width:0}
+#cat-search:focus{border-color:var(--accent)}
+#cat-search::placeholder{color:var(--dim)}
+#cat-clear{display:none;color:var(--dim);font-size:14px;cursor:pointer;padding:4px 2px}
+
+/* Category scroll */
+#cat-tabs{display:flex;gap:3px;padding:5px 8px;background:var(--bg);
+  border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+#cat-tabs::-webkit-scrollbar{display:none}
+.ctab{flex-shrink:0;padding:4px 9px;background:var(--card);border:1px solid var(--border);
+  color:var(--dim);font-family:var(--mono);font-size:9px;cursor:pointer;
+  white-space:nowrap;border-radius:2px;transition:all .1s;min-height:28px;
+  display:flex;align-items:center;gap:4px}
+.ctab.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.ctab .ccount{font-size:7px;opacity:.7}
+
+/* Part grid — 2 columns */
+#cat-grid{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  scrollbar-color:var(--dim) transparent;padding:6px;
+  display:flex;flex-direction:column;gap:4px;
+  align-content:start;-webkit-overflow-scrolling:touch}
+
+/* ── CATALOG LIST ── */
+.part-card{background:var(--card);border:1px solid var(--border);border-radius:2px;
+  display:flex;align-items:center;min-height:60px;position:relative;overflow:hidden}
+.part-card:active{background:#151f2d}
+.part-card.in-stock{border-left:3px solid var(--green)}
+.part-card.in-basket{border-left:3px solid var(--red)}
+
+/* SVG ikon kutusu */
+.pc-svg{width:58px;height:56px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  border-right:1px solid var(--border);background:#0a0f0a}
+.pc-svg svg{width:50px;height:48px;display:block}
+
+.pc-body{flex:1;min-width:0;padding:5px 8px}
+.pc-code{font-size:9px;color:var(--accent);letter-spacing:.8px}
+.pc-name{font-size:11px;color:var(--text);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-sub{font-size:8px;color:var(--dim);margin-top:2px}
+.pc-stk{font-size:8px;color:var(--green);margin-top:1px;font-weight:bold}
+
+/* Sag butonlar */
+.pc-actions{display:flex;flex-direction:column;gap:3px;padding:4px 8px 4px 0;flex-shrink:0}
+.pc-add{width:36px;height:26px;border:1px solid var(--green);
+  color:var(--green);background:rgba(61,220,132,.08);
+  font-size:16px;cursor:pointer;border-radius:2px;
+  display:flex;align-items:center;justify-content:center}
+.pc-add:active{opacity:.6;transform:scale(.95)}
+.pc-add.done{border-color:var(--dim);color:var(--dim);background:transparent;font-size:11px}
+.pc-bl-btn{width:36px;height:26px;border:1px solid var(--blue);
+  color:var(--blue);background:rgba(77,208,255,.06);
+  font-size:8px;cursor:pointer;border-radius:2px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);letter-spacing:.3px}
+.pc-bl-btn:active{opacity:.6}
+
+/* ══════════════ INVENTORY ══════════════ */
+/* Detail panel — top */
+#inv-top{background:var(--panel);border-bottom:1px solid var(--border);
+  padding:8px 11px;flex-shrink:0;position:relative;overflow:hidden}
+#inv-top::after{content:'';position:absolute;right:-10px;top:-10px;width:100px;height:100px;
+  border-radius:50%;background:radial-gradient(circle,rgba(245,166,35,.06),transparent 70%);pointer-events:none}
+.inv-drow{display:flex;gap:10px;align-items:center}
+#inv-3d{width:96px;height:86px;flex-shrink:0;background:#050a06;
+  border:1px solid var(--border);position:relative;overflow:hidden;border-radius:2px}
+#inv-3d canvas{position:absolute;top:0;left:0;width:100%!important;height:100%!important}
+#inv-3d-lbl{position:absolute;bottom:2px;left:0;right:0;font-size:7px;
+  text-align:center;color:var(--dim);pointer-events:none;z-index:2}
+#inv-fb{display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:26px;
+  flex-direction:column}
+.inv-di{flex:1;min-width:0}
+.inv-bl{font-size:9px;color:var(--accent);letter-spacing:1.2px;margin-bottom:2px;
+  display:flex;align-items:center;gap:6px}
+.inv-bl a{color:var(--cyan);font-size:8px;text-decoration:none;
+  border:1px solid var(--cyan);padding:1px 5px;border-radius:1px}
+.inv-name{font-family:var(--head);font-size:11px;font-weight:700;color:#c8ddf0;
+  margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-col{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--dim);margin-bottom:4px}
+.cdot{width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,.15);flex-shrink:0}
+.inv-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.qnum{font-family:var(--head);font-size:20px;font-weight:900;line-height:1}
+.qnum.hi{color:var(--green)}.qnum.mid{color:var(--a2)}.qnum.lo{color:var(--red)}
+.bdg{font-size:8px;padding:2px 5px;border:1px solid;letter-spacing:.3px;border-radius:1px}
+.bdg-ok{border-color:var(--green);color:var(--green)}
+.bdg-miss{border-color:var(--red);color:var(--red)}
+.bdg-cat{border-color:var(--blue);color:var(--blue)}
+/* Inv list */
+#inv-frow{display:flex;gap:3px;padding:4px 7px;background:var(--bg);
+  border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+#inv-frow::-webkit-scrollbar{display:none}
+.icatb{flex-shrink:0;padding:3px 7px;background:var(--card);border:1px solid var(--border);
+  color:var(--dim);font-family:var(--mono);font-size:9px;cursor:pointer;
+  white-space:nowrap;border-radius:1px;transition:all .1s;min-height:28px;
+  display:flex;align-items:center;gap:3px}
+.icatb.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.icatb .icc{font-size:7px;opacity:.7}
+#inv-sbar{padding:4px 7px;background:var(--bg);border-bottom:1px solid var(--border);
+  flex-shrink:0;position:relative}
+#inv-search{width:100%;background:var(--card);border:1px solid var(--border);
+  color:var(--text);font-family:var(--mono);font-size:11px;
+  padding:6px 28px 6px 9px;outline:none;border-radius:1px}
+#inv-search:focus{border-color:var(--accent)}
+#inv-search::placeholder{color:var(--dim)}
+#inv-sclear{display:none;position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  color:var(--dim);font-size:13px;cursor:pointer;padding:6px}
+#inv-list{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;
+  -webkit-overflow-scrolling:touch}
+.pitem{display:flex;align-items:center;gap:8px;padding:8px 10px;
+  border-bottom:1px solid var(--border);cursor:pointer;min-height:50px;position:relative}
+.pitem:active,.pitem.sel{background:#121c28}
+.pitem.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+.pitem.bsk{background:rgba(255,71,87,.03)}
+.pi-img{width:34px;height:34px;flex-shrink:0;background:#fff;border-radius:2px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #ddd}
+.pi-img img{width:100%;height:100%;object-fit:contain}
+.pi-img .pi-fb{font-size:18px;display:none}
+.pi-body{flex:1;min-width:0}
+.pi-code{font-size:8px;color:var(--dim)}
+.pi-name{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-col{font-size:8px;color:var(--dim);display:flex;align-items:center;gap:3px;margin-top:1px}
+.pcdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.pi-right{flex-shrink:0;text-align:right;min-width:28px}
+.pqty{font-family:var(--head);font-size:14px;font-weight:700}
+.pqty.hi{color:var(--green)}.pqty.mid{color:var(--a2)}.pqty.lo{color:var(--red)}
+.pbdot{width:6px;height:6px;background:var(--red);border-radius:50%;margin-left:auto;margin-top:2px}
+
+/* ══════════════ BASKET ══════════════ */
+#bsk-list{flex:1;overflow-y:auto;padding:7px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.bsk-empty{text-align:center;padding:50px 20px;color:var(--dim);font-size:11px;line-height:2.5}
+.bitem{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--red);
+  padding:8px 9px;margin-bottom:5px;display:flex;align-items:center;gap:8px;
+  min-height:56px;border-radius:1px}
+.bi-img{width:36px;height:36px;flex-shrink:0;background:#fff;border-radius:2px;overflow:hidden;border:1px solid #eee}
+.bi-img img{width:100%;height:100%;object-fit:contain}
+.bi-info{flex:1;min-width:0}
+.bi-code{font-size:8px;color:var(--accent)}
+.bi-name{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bi-col{font-size:8px;color:var(--dim);display:flex;align-items:center;gap:3px;margin-top:1px}
+.bi-r{flex-shrink:0;text-align:right}
+.bi-stock{font-size:8px;color:var(--dim)}
+.bi-miss{font-family:var(--head);font-size:15px;color:var(--red);font-weight:700}
+.bi-del{flex-shrink:0;width:28px;height:28px;background:rgba(255,71,87,.09);
+  border:1px solid var(--red);color:var(--red);font-size:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;border-radius:1px}
+
+/* ══════════════ PROJECTS ══════════════ */
+#proj-list{flex:1;overflow-y:auto;padding:8px 8px 70px;scrollbar-width:thin}
+.pj-card{background:var(--card);border:1px solid var(--border);padding:11px;
+  margin-bottom:7px;cursor:pointer;transition:border-color .15s;position:relative;border-radius:2px}
+.pj-card:active,.pj-card:hover{border-color:var(--accent)}
+.pj-card::after{content:'›';position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  color:var(--dim);font-size:18px}
+.pj-head{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.pj-ico{font-size:20px;flex-shrink:0}
+.pj-meta{flex:1;min-width:0}
+.pj-name{font-family:var(--head);font-size:11px;font-weight:700;color:#c8ddf0;margin-bottom:1px}
+.pj-sub{font-size:9px;color:var(--dim)}
+.pj-tags{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.tag{font-size:8px;padding:1px 5px;border:1px solid;letter-spacing:.3px;border-radius:1px}
+.tg{border-color:var(--green);color:var(--green)}.to{border-color:var(--accent);color:var(--accent)}
+.tb{border-color:var(--blue);color:var(--blue)}.tr{border-color:var(--red);color:var(--red)}
+.dbar{display:flex;gap:2px;margin-left:auto;flex-shrink:0}
+.ds{width:13px;height:3px;background:var(--border);border-radius:1px}.ds.f{background:var(--accent)}
+/* Proj detail */
+#pj-detail{display:none;position:absolute;inset:0;background:var(--bg);
+  flex-direction:column;z-index:20;overflow:hidden}
+#pj-detail.vis{display:flex}
+#pj-dtop{background:var(--panel);border-bottom:2px solid var(--accent);
+  flex-shrink:0;padding:10px 12px}
+.pj-drow{display:flex;gap:10px;align-items:center}
+#pj-3w{width:88px;height:78px;flex-shrink:0;background:#050a06;border:1px solid var(--border);
+  position:relative;overflow:hidden;border-radius:2px}
+#pj-3w canvas{position:absolute;top:0;left:0;width:100%!important;height:100%!important}
+.pj-dinfo{flex:1;min-width:0}
+.pj-dname{font-family:var(--head);font-size:11px;font-weight:900;color:var(--accent);line-height:1.3;margin-bottom:2px}
+.pj-dsub{font-size:9px;color:var(--cyan);margin-bottom:4px}
+.pj-dtags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:3px}
+.pj-diff{display:flex;align-items:center;gap:4px}
+.pj-dlbl{font-size:8px;color:var(--dim)}
+.dbar2{display:flex;gap:2px}.ds2{width:13px;height:4px;background:var(--border);border-radius:1px}.ds2.f{background:var(--accent)}
+#pj-dbot{flex:1;overflow-y:auto;scrollbar-width:thin}
+.pjs{padding:8px 12px;border-bottom:1px solid var(--border)}
+.pjst{font-family:var(--head);font-size:8px;letter-spacing:2px;color:var(--dim);margin-bottom:6px}
+.pjdesc{font-size:11px;color:var(--text);line-height:1.7}
+.pjprow{display:flex;align-items:center;gap:6px;font-size:10px;min-height:30px}
+.pjpico{width:24px;height:24px;background:var(--card);border:1px solid var(--border);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;border-radius:1px}
+.pjpn{flex:1;color:var(--text)}
+.pjpok{color:var(--green);font-size:9px}.pjpno{color:var(--red);font-size:9px}
+.pjbec{background:#050a06;border:1px solid var(--cyan);padding:8px;
+  font-size:10px;color:var(--cyan);line-height:1.7;border-radius:1px}
+#pj-dfoot{flex-shrink:0;background:var(--panel);border-top:1px solid var(--border);
+  padding:6px 8px;padding-bottom:max(6px,var(--sab));display:flex;gap:5px}
+
+/* BL XML MODAL */
+#xml-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);
+  z-index:400;align-items:center;justify-content:center;padding:12px}
+#xml-ov.open{display:flex}
+#xml-box{background:var(--panel);border:1px solid var(--accent);width:100%;
+  max-width:440px;max-height:85dvh;display:flex;flex-direction:column;
+  padding:12px;border-radius:2px}
+#xml-box h2{font-family:var(--head);color:var(--accent);font-size:12px;
+  margin-bottom:5px;letter-spacing:1px}
+.xml-hint{font-size:9px;color:var(--dim);margin-bottom:8px;line-height:1.7}
+#xml-body{flex:1;overflow-y:auto;font-size:9px;line-height:1.6;color:var(--text);
+  background:#050a06;padding:8px;border:1px solid var(--border);
+  white-space:pre-wrap;font-family:var(--mono);max-height:280px;
+  scrollbar-width:thin;border-radius:1px;word-break:break-all}
+#xml-foot{margin-top:8px;display:flex;gap:5px}
+#xml-foot .btn{flex:1}
+
+/* TOAST */
+#toast{position:fixed;bottom:max(70px,calc(70px + var(--sab)));left:50%;
+  transform:translateX(-50%) translateY(12px);background:var(--accent);color:#000;
+  font-family:var(--mono);font-size:10px;padding:7px 16px;opacity:0;
+  transition:all .2s;pointer-events:none;white-space:nowrap;z-index:500;
+  letter-spacing:.4px;border-radius:1px;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--red);color:#fff}
+#toast.info{background:var(--blue);color:#000}
+
+/* ══ AI SCAN ══ */
+#scan-screen{overflow:hidden}
+#scan-topbar{flex-shrink:0;padding:6px 8px;background:var(--panel);
+  border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center}
+#scan-status{flex:1;font-size:9px;color:var(--dim);line-height:1.5;min-width:0}
+#scan-status b{color:var(--accent)}
+
+/* Gemini key bar */
+#key-bar{flex-shrink:0;padding:5px 8px;background:#060b0a;
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+#key-bar label{font-size:9px;color:var(--dim);flex-shrink:0}
+#key-inp{flex:1;background:var(--card);border:1px solid var(--border);
+  color:var(--text);font-family:var(--mono);font-size:10px;
+  padding:5px 8px;outline:none;border-radius:1px;min-width:0}
+#key-inp:focus{border-color:var(--accent)}
+#key-inp::placeholder{color:var(--dim)}
+#key-ok{font-size:9px;flex-shrink:0;padding:4px 7px;font-family:var(--mono)}
+#key-link{font-size:8px;color:var(--cyan);text-decoration:none;
+  border:1px solid var(--cyan);padding:2px 5px;border-radius:1px;flex-shrink:0}
+
+/* Canvas area */
+#scan-area{flex:1;position:relative;background:#050a08;overflow:hidden;min-height:0}
+#scan-photo{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;display:none}
+#scan-canvas{position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:2}
+#scan-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;color:var(--dim);
+  pointer-events:none;z-index:1}
+#scan-placeholder .ico{font-size:48px;opacity:.25}
+#scan-placeholder .txt{font-size:11px;text-align:center;line-height:1.8;max-width:220px}
+
+/* Spinner */
+#scan-spinner{display:none;position:absolute;inset:0;background:rgba(4,8,6,.8);
+  flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10}
+#scan-spinner.show{display:flex}
+.spn{width:38px;height:38px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:spn .8s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+.spn-txt{font-family:var(--head);font-size:10px;color:var(--accent);letter-spacing:1px}
+.spn-sub{font-size:9px;color:var(--dim)}
+
+/* Results panel */
+#scan-results{flex-shrink:0;max-height:35%;overflow-y:auto;
+  border-top:2px solid var(--border);scrollbar-width:thin;display:none}
+#scan-results.show{display:block}
+.sr-row{display:flex;align-items:center;gap:8px;padding:6px 10px;
+  border-bottom:1px solid var(--border);min-height:44px}
+.sr-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:2px solid}
+.sr-info{flex:1;min-width:0}
+.sr-code{font-size:11px;font-family:var(--mono);font-weight:600}
+.sr-name{font-size:9px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-stock{font-size:8px}
+.sr-stock.ok{color:var(--green)}.sr-stock.miss{color:var(--red)}
+.sr-add{width:32px;height:28px;border:1px solid;font-size:14px;cursor:pointer;
+  border-radius:1px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sr-add:active{opacity:.6}
+.sr-add.miss-btn{border-color:var(--red);color:var(--red);background:rgba(255,71,87,.08)}
+.sr-add.ok-btn{border-color:var(--dim);color:var(--dim);background:transparent}
+.sr-add.done-btn{border-color:var(--dim);color:var(--dim);background:transparent;font-size:10px}
+.sr-bl{width:32px;height:28px;border:1px solid var(--blue);color:var(--blue);
+  background:rgba(77,208,255,.06);font-size:8px;cursor:pointer;border-radius:1px;
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);flex-shrink:0}
+#file-input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">L-3<em>IT</em></div>
+  <div class="top-info">Sepet: <b id="h-bc">0</b> parça</div>
+</div>
+
+<!-- NAV -->
+<div id="nav">
+  <div class="ntab on" onclick="showTab('cat')" id="tab-cat"><span class="ntab-ico">📖</span>KATALOG</div>
+  <div class="ntab" onclick="showTab('inv')" id="tab-inv"><span class="ntab-ico">📦</span>ENVANTER</div>
+  <div class="ntab" onclick="showTab('bsk')" id="tab-bsk"><span class="ntab-ico">🛒</span>SEPET <span class="nbadge" id="bsk-badge">0</span></div>
+  <div class="ntab" onclick="showTab('scan')" id="tab-scan"><span class="ntab-ico">🔍</span>AI TARA</div>
+  <div class="ntab" onclick="showTab('proj')" id="tab-proj"><span class="ntab-ico">🎬</span>PROJE</div>
+</div>
+
+<!-- ══ CATALOG ══ -->
+<div class="screen vis" id="cat-screen">
+  <div id="cat-filter">
+    <input type="text" id="cat-search" placeholder="🔍  kod veya isim..." autocomplete="off" spellcheck="false">
+    <span id="cat-clear" onclick="catClear()">✕</span>
+  </div>
+  <div id="cat-tabs"></div>
+  <div id="cat-grid"></div>
+</div>
+
+<!-- ══ INVENTORY ══ -->
+<div class="screen" id="inv-screen">
+  <div id="inv-top">
+    <div class="inv-drow">
+      <div id="inv-3d">
+        <div id="inv-fb"></div>
+        <div id="inv-3d-lbl">—</div>
+      </div>
+      <div class="inv-di">
+        <div class="inv-bl">
+          <span id="d-bl">—</span>
+          <a href="#" onclick="return openBLpart(event)">BL ↗</a>
+        </div>
+        <div class="inv-name" id="d-name">Parça seç</div>
+        <div class="inv-col"><span class="cdot" id="d-cdot"></span><span id="d-col">—</span></div>
+        <div class="inv-meta">
+          <span class="qnum hi" id="d-qty">—</span>
+          <span style="font-size:9px;color:var(--dim)"> adet</span>
+          <span class="bdg bdg-ok" id="d-st">MEVCUT</span>
+          <span class="bdg bdg-cat" id="d-catb">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="inv-frow"></div>
+  <div id="inv-sbar">
+    <input type="text" id="inv-search" placeholder="🔍  ara..." autocomplete="off" spellcheck="false">
+    <span id="inv-sclear" onclick="invClear()">✕</span>
+  </div>
+  <div id="inv-list"></div>
+  <div class="foot">
+    <div class="btn btn-g" onclick="bAdd()">＋ EKSİK</div>
+    <div class="btn btn-r" onclick="bRem()">－ ÇIKAR</div>
+    <div class="btn btn-o" onclick="openXML()">📋 BL XML</div>
+  </div>
+</div>
+
+<!-- ══ BASKET ══ -->
+<div class="screen" id="bsk-screen">
+  <div id="bsk-list"></div>
+  <div class="foot">
+    <div class="btn btn-o" onclick="openXML()" style="flex:2">📋 BL XML EXPORT</div>
+    <div class="btn btn-r" onclick="clearBsk()">🗑 TEMİZLE</div>
+  </div>
+</div>
+
+<!-- ══ PROJECTS ══ -->
+<div class="screen" id="proj-screen" style="position:relative">
+  <div id="proj-list"></div>
+  <div id="pj-detail">
+    <div id="pj-dtop">
+      <div class="pj-drow">
+        <div id="pj-3w"></div>
+        <div class="pj-dinfo">
+          <div class="pj-dname" id="pj-dname">—</div>
+          <div class="pj-dsub" id="pj-dsub">—</div>
+          <div class="pj-dtags" id="pj-dtags"></div>
+          <div class="pj-diff"><span class="pj-dlbl">ZORLUK</span><div class="dbar2" id="pj-ddiff"></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="pj-dbot">
+      <div class="pjs"><div class="pjst">AÇIKLAMA</div><div class="pjdesc" id="pj-desc">—</div></div>
+      <div class="pjs"><div class="pjst">PARÇA LİSTESİ</div><div id="pj-parts"></div></div>
+      <div class="pjs"><div class="pjst">📷 ÇEKİM NOTU</div><div class="pjbec" id="pj-bec">—</div></div>
+      <div style="height:10px"></div>
+    </div>
+    <div id="pj-dfoot">
+      <div class="btn btn-r" onclick="closePJ()" style="flex:.7">‹ GERİ</div>
+      <div class="btn btn-g" onclick="projToBasket()">＋ EKSİKLERİ SEPETE</div>
+      <div class="btn btn-o" onclick="openXML()">📋 XML</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ AI SCAN ══ -->
+<div class="screen" id="scan-screen">
+  <!-- Gemini key -->
+  <div id="key-bar">
+    <label>🔑 Gemini:</label>
+    <input id="key-inp" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false">
+    <span id="key-ok" style="font-size:9px;color:var(--dim)">—</span>
+    <a id="key-link" href="https://aistudio.google.com/apikey" target="_blank">ÜCRETSİZ ↗</a>
+  </div>
+  <!-- Toolbar -->
+  <div id="scan-topbar">
+    <div id="scan-status">Foto yukle → AI parçaları tanır ve işaretler</div>
+    <div class="btn btn-b" onclick="document.getElementById('file-input').click()"
+      style="flex:none;padding:7px 10px;min-height:34px;font-size:9px;border-radius:1px">📷 YÜKLE</div>
+    <div class="btn btn-r" id="btn-clear-scan" onclick="clearScanPhoto()"
+      style="flex:none;padding:7px 8px;min-height:34px;font-size:9px;border-radius:1px;display:none">✕</div>
+  </div>
+  <input type="file" id="file-input" accept="image/*" onchange="loadScanPhoto(event)">
+
+  <!-- Canvas + photo area -->
+  <div id="scan-area">
+    <img id="scan-photo" alt="">
+    <canvas id="scan-canvas"></canvas>
+    <div id="scan-placeholder">
+      <div class="ico">🔍</div>
+      <div class="txt">Fotoğraf yükle<br>AI parçaları otomatik tanır<br>
+        <span style="font-size:9px;opacity:.5">kesikli çizgiyle işaretler + BL kodu yazar</span>
+      </div>
+    </div>
+    <div id="scan-spinner">
+      <div class="spn"></div>
+      <div class="spn-txt">AI Analiz Ediyor</div>
+      <div class="spn-sub" id="spn-sub">Parçalar tespit ediliyor...</div>
+    </div>
+  </div>
+
+  <!-- Results list -->
+  <div id="scan-results"></div>
+
+  <!-- Footer -->
+  <div class="foot" id="scan-foot">
+    <div class="btn btn-dim" id="scan-foot-hint"
+      style="font-size:9px;cursor:default;border-radius:1px">
+      Fotoğraf yükleyince butonlar aktif olur
+    </div>
+    <div class="btn btn-g" id="btn-add-all" onclick="scanAddAll()"
+      style="flex:2;display:none">＋ TÜM EKSİKLERİ SEPETE</div>
+    <div class="btn btn-o" id="btn-recan" onclick="doScan()"
+      style="display:none">🔄 YENİDEN</div>
+  </div>
+</div>
+
+</div><!-- #app -->
+<div id="toast"></div>
+
+<!-- BL XML MODAL -->
+<div id="xml-ov" onclick="if(event.target===this)closeXML()">
+  <div id="xml-box">
+    <h2>📋 BrickLink Want List XML</h2>
+    <div class="xml-hint">BrickLink → Want List → Upload (XML)<br>veya kopyalayip WhatsApp ile paylas.</div>
+    <div id="xml-body"></div>
+    <div id="xml-foot">
+      <div class="btn btn-g" onclick="copyXML()" style="flex:1.3">📋 KOPYALA</div>
+      <div class="btn btn-b" onclick="shareXML()" id="xml-share">📤 PAYLAS</div>
+      <div class="btn btn-r" onclick="closeXML()" style="flex:.6">✕</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ═══════════════════════════════════════════════
+   BrickLink COLOR IDs
+   ═══════════════════════════════════════════════ */
+var BLC={
+  'Black':11,'White':1,'Yellow':3,'Red':5,'Blue':7,'Orange':4,
+  'Light Bluish Gray':86,'Dark Bluish Gray':85,'Light Gray':9,'Dark Gray':10,
+  'Reddish Brown':88,'Tan':2,'Lime':34,'Dark Green':80,'Dark Brown':120,
+  'Light Aqua':152,'Bright Light Blue':105,'Neon Yellow':121,
+  'Trans-Clear':12,'Trans-Light Blue':44,'Trans-Red':17,'Trans-Yellow':46,
+  'Sand Blue':55,'Dark Red':59,'Dark Tan':68,'Medium Blue':72,'Magenta':71
+};
+
+function blImg(code,colorId){
+  /* Not used for catalog (SVG drawings). Used for inventory list small thumbs. */
+  return '';
+}
+function blImgFallback(imgEl,code){
+  imgEl.style.display='none';
+}
+function blLink(code){
+  return 'https://www.bricklink.com/v2/catalog/catalogitem.page?P='+encodeURIComponent(code);
+}
+
+/* CSS color for dot */
+var CSS_COL={
+  'Black':'#1a1a1a','White':'#f0f0f0','Yellow':'#f5c518','Red':'#c81010',
+  'Blue':'#1155cc','Orange':'#e07010','Light Bluish Gray':'#8fa8b8',
+  'Dark Bluish Gray':'#3a5060','Light Gray':'#909898','Reddish Brown':'#6b2e18',
+  'Tan':'#c4a060','Lime':'#70c020','Dark Green':'#1a5020','Dark Brown':'#3e2010',
+  'Light Aqua':'#70c8b8','Bright Light Blue':'#40a8d8','Neon Yellow':'#d0e800',
+  'Trans-Light Blue':'rgba(80,160,255,.6)','Trans-Red':'rgba(220,40,40,.6)'
+};
+function cssCol(n){return CSS_COL[n]||'#607060';}
+
+/* ═══════════════════════════════════════════════
+   CATALOG DATA  —  BL standard categories
+   ~350 most common Technic parts
+   ═══════════════════════════════════════════════ */
+var CAT_NAMES={
+  'AXL':'Technic / Axle',
+  'BEAM':'Technic / Beam',
+  'BRICK':'Technic / Brick',
+  'BUSH':'Technic / Bush',
+  'CONN':'Technic / Connector',
+  'GEAR':'Technic / Gear',
+  'LINK':'Technic / Link',
+  'PANEL':'Technic / Panel',
+  'PIN':'Technic / Pin',
+  'WHEEL':'Wheel & Tire',
+  'ELEC':'Electric',
+  'OTHER':'Technic / Other'
+};
+
+/* catalog: [code, name, defaultColor, colorId, category] */
+var CATALOG=[
+/* ── AXLE ── */
+['3704','Axle 2L','Black',11,'AXL'],
+['4519','Axle 3L','Light Bluish Gray',86,'AXL'],
+['3705','Axle 4L','Black',11,'AXL'],
+['32073','Axle 5L','Black',11,'AXL'],
+['3706','Axle 6L','Black',11,'AXL'],
+['44294','Axle 7L','Black',11,'AXL'],
+['3707','Axle 8L','Black',11,'AXL'],
+['55013','Axle 8L with Stop','Dark Bluish Gray',85,'AXL'],
+['60485','Axle 9L (Technic T)','Light Bluish Gray',86,'AXL'],
+['3737','Axle 10L','Black',11,'AXL'],
+['23948','Axle 12L','Black',11,'AXL'],
+['32062','Axle 2L Notched','Red',5,'AXL'],
+['87083','Axle 4L with Stop','Black',11,'AXL'],
+['24316','Axle 3L with Stop','Reddish Brown',88,'AXL'],
+['43093','Axle 2L with Pin','Black',11,'AXL'],
+['18651','Axle 2L with Notch','Red',5,'AXL'],
+['52731','Axle 1L with Tow Ball','Light Bluish Gray',86,'AXL'],
+['74270','Axle + Pin 3L','Black',11,'AXL'],
+['6536','Axle and Pin Connector Perpendicular','Light Bluish Gray',86,'AXL'],
+
+/* ── BEAM / LIFTARM ── */
+['32278','Liftarm Thick 1x11','Black',11,'BEAM'],
+['41239','Liftarm Thick 1x13','Black',11,'BEAM'],
+['32525','Liftarm Thick 1x11 Perpendicular','Black',11,'BEAM'],
+['32524','Liftarm Thick 1x7','Yellow',3,'BEAM'],
+['40490','Liftarm Thick 1x9','Dark Bluish Gray',85,'BEAM'],
+['32293','Liftarm Thick 1x15','Yellow',3,'BEAM'],
+['32316','Liftarm Thick 1x5','Black',11,'BEAM'],
+['32523','Liftarm Thick 1x3','Dark Bluish Gray',85,'BEAM'],
+['60483','Liftarm Thick 1x2','Red',5,'BEAM'],
+['18654','Liftarm Thick 1x1 (Spacer)','Dark Bluish Gray',85,'BEAM'],
+['41677','Liftarm Thin 1x2','Black',11,'BEAM'],
+['6632','Liftarm Thin 1x3','Light Bluish Gray',86,'BEAM'],
+['32063','Liftarm Thin 1x6','Light Bluish Gray',86,'BEAM'],
+['32140','Liftarm Bent Thick 2x4','Black',11,'BEAM'],
+['32009','Liftarm Bent Thick 1x11.5 Dbl','Black',11,'BEAM'],
+['32249','Liftarm Bent Thin 3x3','Dark Bluish Gray',85,'BEAM'],
+['44809','Liftarm T-Shape 5x3','Black',11,'BEAM'],
+['99008','Liftarm Bent Thick 1x5 with Axle','Black',11,'BEAM'],
+['2905','Liftarm Triangle 3x5','Light Gray',9,'BEAM'],
+['6629','Liftarm Thick 3x3 T-Shape','Light Bluish Gray',86,'BEAM'],
+['32250','Liftarm Bent Thick 1x7','Black',11,'BEAM'],
+
+/* ── BRICK ── */
+['3700','Brick 1x2 with Axle Hole','Light Bluish Gray',86,'BRICK'],
+['32000','Brick 1x2 with Holes','Dark Bluish Gray',85,'BRICK'],
+['3894','Brick 1x6 with Holes','Light Bluish Gray',86,'BRICK'],
+['3702','Brick 1x8 with Holes','Light Bluish Gray',86,'BRICK'],
+['32018','Brick 1x14 with Holes','Light Bluish Gray',86,'BRICK'],
+['3010','Brick 1x4','Bright Light Blue',105,'BRICK'],
+['3622','Brick 1x3','Bright Light Blue',105,'BRICK'],
+['3001','Brick 2x4','Lime',34,'BRICK'],
+['14704','Brick 2x2 with Pin Holes','Black',11,'BRICK'],
+['15459','Brick 2x2 with Ball Joint','Dark Bluish Gray',85,'BRICK'],
+['95292','Brick 2x2 with Rotation Socket','Dark Bluish Gray',85,'BRICK'],
+['95250','Disk 3x3','Black',11,'BRICK'],
+['18948','Brick 2x4x1 with Axle Holes','Dark Bluish Gray',85,'BRICK'],
+['40345','Brick 6x8 Open Center','Light Bluish Gray',86,'BRICK'],
+['40344','Brick 4x6 Open Center','Light Bluish Gray',86,'BRICK'],
+['45805','Brick 1x3 with Holes','Black',11,'BRICK'],
+
+/* ── BUSH ── */
+['4265c','Bush Half Smooth','Light Bluish Gray',86,'BUSH'],
+['4265b','Bush','Light Bluish Gray',86,'BUSH'],
+['32123','Bush Half Smooth','Light Bluish Gray',86,'BUSH'],
+['27940','Bush','Light Bluish Gray',86,'BUSH'],
+['75535','Bush 1/2 Friction','Tan',2,'BUSH'],
+['6590','Bush 1/2','Light Bluish Gray',86,'BUSH'],
+
+/* ── CONNECTOR ── */
+['32184','Axle/Pin Connector Perpendicular 3L','Black',11,'CONN'],
+['63869','Axle and Pin Connector Triple','Black',11,'CONN'],
+['6538c','Axle Connector 2L Smooth','Black',11,'CONN'],
+['32015','Axle/Pin Connector Angled 112.5°','Dark Bluish Gray',85,'CONN'],
+['32014','Axle/Pin Connector Angled 135°','Dark Bluish Gray',85,'CONN'],
+['32034','Axle/Pin Connector Angled 180°','Light Bluish Gray',86,'CONN'],
+['32016','Axle/Pin Connector Angled 45°','Dark Bluish Gray',85,'CONN'],
+['10197','Axle/Pin Connector Hub 2 Opposite Axles','Dark Bluish Gray',85,'CONN'],
+['10288','Axle/Pin Connector Hub 2 Perpendicular Axles','Dark Bluish Gray',85,'CONN'],
+['22961','Axle and Pin Connector Hub 1L Axle','Dark Bluish Gray',85,'CONN'],
+['92013','Axle Connector 2x3 Ball Socket','Dark Bluish Gray',85,'CONN'],
+['98286','Axle Connector Hub with 4 Bars','Reddish Brown',88,'CONN'],
+['32174','Pin Connector Perpendicular Double 3L','Black',11,'CONN'],
+['32271','Pin Connector Perpendicular 2x4 Bent','Black',11,'CONN'],
+['32530','Pin Connector Block 1x5x3','Black',11,'CONN'],
+['23948','Pin Connector 3L','Black',11,'CONN'],
+['64210','Axle Connector Block','Light Bluish Gray',86,'CONN'],
+['48169','Axle/Pin Connector Perpendicular 2x4','Light Bluish Gray',86,'CONN'],
+
+/* ── GEAR ── */
+['3647','Gear 8 Tooth','Light Bluish Gray',86,'GEAR'],
+['3648b','Gear 24 Tooth Clutch','Light Bluish Gray',86,'GEAR'],
+['3649','Gear 40 Tooth','Light Bluish Gray',86,'GEAR'],
+['94925','Gear 16 Tooth','Light Bluish Gray',86,'GEAR'],
+['32270','Gear 12 Tooth Bevel','Black',11,'GEAR'],
+['10928','Gear 20 Tooth','Light Bluish Gray',86,'GEAR'],
+['99010','Turntable 28 Tooth Top','Black',11,'GEAR'],
+['18947','Gearbox 4x4x1','Black',11,'GEAR'],
+['92692','Lineer Actuator Short','Light Bluish Gray',86,'GEAR'],
+['61927','Lineer Actuator Long','Light Bluish Gray',86,'GEAR'],
+['2854','Engine Crankshaft','Light Bluish Gray',86,'GEAR'],
+['32494','Arm with Gear 8T','Light Bluish Gray',86,'GEAR'],
+['4716','Worm Gear','Light Bluish Gray',86,'GEAR'],
+['6573','Gear Rack 1x4','Black',11,'GEAR'],
+['3743','Gear Rack 1x8','Black',11,'GEAR'],
+['57519','Gear 36 Tooth Double Bevel','Black',11,'GEAR'],
+['32007','Gear 20 Tooth Bevel','Light Bluish Gray',86,'GEAR'],
+['28192','Gear 8 Tooth Type II','Black',11,'GEAR'],
+['87407','Gear 20 Tooth Differential','Light Bluish Gray',86,'GEAR'],
+
+/* ── LINK / CHAIN ── */
+['3711','Technic Chain Link','Black',11,'LINK'],
+['88323','Link Tread Rubber','Orange',4,'LINK'],
+['3873','Technic Chain Tread','Black',11,'LINK'],
+['57518','Technic Belt','Black',11,'LINK'],
+['3873','Chain Tread Small','Black',11,'LINK'],
+['57520','Belt 30 Holes','Black',11,'LINK'],
+
+/* ── PIN ── */
+['2780','Pin Short with Friction Ridges','Black',11,'PIN'],
+['4274','Pin 1/2 without Friction','Light Bluish Gray',86,'PIN'],
+['6558','Pin 3L with Friction Ridges','Blue',7,'PIN'],
+['3673','Pin without Friction Ridges','Light Bluish Gray',86,'PIN'],
+['4459','Pin with Stop Bush','Black',11,'PIN'],
+['32054','Pin 3L with Stop Bush','Orange',4,'PIN'],
+['15100','Pin with Friction / Pin Hole','Black',11,'PIN'],
+['6628','Pin with Friction / Tow Ball','Black',11,'PIN'],
+['74695','Pin 2L with Axle','Light Bluish Gray',86,'PIN'],
+['6562','Pin 2L with Friction','Light Bluish Gray',86,'PIN'],
+['61184','Pin 1/2 with Bar','Light Bluish Gray',86,'PIN'],
+['32002','Pin 3/4','White',1,'PIN'],
+['32556','Pin 3L without Friction','Blue',7,'PIN'],
+['11214','Pin Double Sided','Dark Bluish Gray',85,'PIN'],
+['47905','Pin 1x3L Friction Ridges','Black',11,'PIN'],
+
+/* ── WHEEL & TIRE ── */
+['56145','Wheel Rim 30.4x14mm','Yellow',3,'WHEEL'],
+['30648','Tire 30.4x14mm','Black',11,'WHEEL'],
+['44771','Wheel Rim 56x34mm','Black',11,'WHEEL'],
+['44772','Tire 81.6x44mm','Black',11,'WHEEL'],
+['92402','Wheel Rim 43.2x26mm','Black',11,'WHEEL'],
+['58090','Tire 75x24mm','Black',11,'WHEEL'],
+['6595','Wheel Rim 30.4x20mm','Black',11,'WHEEL'],
+['62701','Tire 62.4x20mm','Black',11,'WHEEL'],
+['6579','Wheel Rim 81.6x44mm','Black',11,'WHEEL'],
+['13971','Tire 94.8x44mm','Black',11,'WHEEL'],
+['11957','Wheel Rim 56x34mm','Light Bluish Gray',86,'WHEEL'],
+['68522','Tire 49.5x20mm','Black',11,'WHEEL'],
+
+/* ── ELECTRIC ── */
+['88003','Motor Medium (M)','Dark Bluish Gray',85,'ELEC'],
+['88004','Motor Large (L)','Dark Bluish Gray',85,'ELEC'],
+['8882','Motor XL','Dark Bluish Gray',85,'ELEC'],
+['88001','Power Functions Battery Box','Dark Bluish Gray',85,'ELEC'],
+['88000','Power Functions Battery Box AA','Dark Bluish Gray',85,'ELEC'],
+['8869','Control Switch','Dark Bluish Gray',85,'ELEC'],
+['88010','Receiver V2','Dark Bluish Gray',85,'ELEC'],
+['88009','Remote Control','Dark Bluish Gray',85,'ELEC'],
+['88006','Linear Motor','Dark Bluish Gray',85,'ELEC'],
+
+/* ── OTHER ── */
+['32124','Plate 1x5 with Axle Hole','Black',11,'OTHER'],
+['3709b','Plate 2x4 with 3 Holes','Dark Bluish Gray',85,'OTHER'],
+['32001','Plate 2x6 with 5 Holes','Black',11,'OTHER'],
+['32125','Propeller 3 Blade','Light Bluish Gray',86,'OTHER'],
+['3829c01','Steering Wheel Pilot Yoke','Black',11,'OTHER'],
+['32069','Steering Arm','Light Gray',9,'OTHER'],
+['32070','Steering Wedge','Light Bluish Gray',86,'OTHER'],
+['98989','Ball Joint with Friction Socket','Black',11,'OTHER'],
+['44728','Bracket 1x2 - 2x2','Black',11,'OTHER'],
+['6541','Brick 1x1 with Stud on Side','Light Bluish Gray',86,'OTHER'],
+['98944','Technic Panel 11x3','Black',11,'OTHER'],
+['32191','Technic Panel 11x3','Dark Bluish Gray',85,'OTHER'],
+['6081','Technic Panel 3x7','Light Bluish Gray',86,'OTHER'],
+['64782','Technic Panel 13x3','Light Bluish Gray',86,'OTHER'],
+];
+
+/* ═══════════════════════════════════════════════
+   INVENTORY — user's own stock
+   ═══════════════════════════════════════════════ */
+var INVENTORY=[
+  {c:'88012-C',n:'Bluetooth Hub (Cin)',col:'Black',q:1,cat:'ELEC'},
+  {c:'88003',n:'M Motor',col:'Dark Bluish Gray',q:2,cat:'ELEC'},
+  {c:'88004',n:'L Motor',col:'Dark Bluish Gray',q:1,cat:'ELEC'},
+  {c:'8882',n:'XL Motor',col:'Dark Bluish Gray',q:1,cat:'ELEC'},
+  {c:'88015',n:'Switch',col:'Black',q:2,cat:'ELEC'},
+  {c:'56145',n:'Tekerlek Gobegi 30.5mm',col:'Yellow',q:20,cat:'WHEEL'},
+  {c:'30648',n:'Kaucuk Lastik 30.5x14mm',col:'Black',q:20,cat:'WHEEL'},
+  {c:'43093',n:'Axle 2L + Pin',col:'Black',q:20,cat:'AXL'},
+  {c:'3705',n:'Axle 4L',col:'Black',q:10,cat:'AXL'},
+  {c:'3706',n:'Axle 6L',col:'Black',q:15,cat:'AXL'},
+  {c:'87083',n:'Axle 4L with Stop',col:'Dark Bluish Gray',q:20,cat:'AXL'},
+  {c:'32062',n:'Axle 2L Notched',col:'Red',q:20,cat:'AXL'},
+  {c:'3707',n:'Axle 8L',col:'Red',q:5,cat:'AXL'},
+  {c:'24316',n:'Axle 3L with Stop',col:'Reddish Brown',q:20,cat:'AXL'},
+  {c:'4519',n:'Axle 3L',col:'Light Bluish Gray',q:10,cat:'AXL'},
+  {c:'32316',n:'Axle 5L',col:'Light Bluish Gray',q:10,cat:'AXL'},
+  {c:'52731',n:'Axle 1L Tow Ball',col:'Light Bluish Gray',q:20,cat:'AXL'},
+  {c:'6538c',n:'Axle 2L Reverser',col:'Light Bluish Gray',q:10,cat:'AXL'},
+  {c:'43093',n:'Axle 1L + Pin Blue',col:'Blue',q:40,cat:'AXL'},
+  {c:'32270',n:'Knob Cog 12T',col:'Black',q:4,cat:'GEAR'},
+  {c:'99010',n:'Turntable 28T',col:'Black',q:1,cat:'GEAR'},
+  {c:'94925',n:'Gear 16T',col:'Light Bluish Gray',q:2,cat:'GEAR'},
+  {c:'92693c01',n:'Lineer Aktuator',col:'Light Bluish Gray',q:2,cat:'GEAR'},
+  {c:'18947',n:'Gearbox 4x4',col:'Black',q:4,cat:'GEAR'},
+  {c:'2854',n:'Crankshaft',col:'Light Bluish Gray',q:4,cat:'GEAR'},
+  {c:'32494',n:'Arm Gear 8T',col:'Light Bluish Gray',q:4,cat:'GEAR'},
+  {c:'60483',n:'Liftarm Thick 1x2',col:'Black',q:10,cat:'BEAM'},
+  {c:'32278',n:'Liftarm Thick 1x11',col:'Black',q:6,cat:'BEAM'},
+  {c:'41677',n:'Liftarm Thin 1x2',col:'Black',q:10,cat:'BEAM'},
+  {c:'32316',n:'Liftarm Thin 1x5',col:'Black',q:4,cat:'BEAM'},
+  {c:'32009',n:'Liftarm Bent 1x11.5',col:'Black',q:4,cat:'BEAM'},
+  {c:'32140',n:'Liftarm Bent L 2x4',col:'Black',q:20,cat:'BEAM'},
+  {c:'18654',n:'Liftarm Spacer 1x1',col:'Dark Bluish Gray',q:20,cat:'BEAM'},
+  {c:'32523',n:'Liftarm Thick 1x3',col:'Dark Bluish Gray',q:10,cat:'BEAM'},
+  {c:'40490',n:'Liftarm Thick 1x9',col:'Dark Bluish Gray',q:10,cat:'BEAM'},
+  {c:'32278',n:'Liftarm Thick 1x11',col:'Light Bluish Gray',q:4,cat:'BEAM'},
+  {c:'6632',n:'Liftarm Thin 1x3',col:'Light Bluish Gray',q:4,cat:'BEAM'},
+  {c:'32063',n:'Liftarm Thin 1x6',col:'Light Bluish Gray',q:4,cat:'BEAM'},
+  {c:'32524',n:'Liftarm Thick 1x7',col:'Yellow',q:20,cat:'BEAM'},
+  {c:'40490',n:'Liftarm Bent 1x9',col:'Yellow',q:4,cat:'BEAM'},
+  {c:'41239',n:'Liftarm Thick 1x13',col:'Orange',q:9,cat:'BEAM'},
+  {c:'3700',n:'Brick 1x2 Axle Hole',col:'Light Bluish Gray',q:5,cat:'BRICK'},
+  {c:'3894',n:'Brick 1x6 Holes',col:'Light Bluish Gray',q:10,cat:'BRICK'},
+  {c:'3702',n:'Brick 1x8 Holes',col:'Light Bluish Gray',q:8,cat:'BRICK'},
+  {c:'32018',n:'Brick 1x14 Holes',col:'Light Bluish Gray',q:20,cat:'BRICK'},
+  {c:'3010',n:'Brick 1x4',col:'Bright Light Blue',q:60,cat:'BRICK'},
+  {c:'3622',n:'Brick 1x3',col:'Bright Light Blue',q:38,cat:'BRICK'},
+  {c:'2780',n:'Pin Short Friction',col:'Black',q:20,cat:'PIN'},
+  {c:'4274',n:'Pin 1/2 No Friction',col:'Light Bluish Gray',q:20,cat:'PIN'},
+  {c:'6558',n:'Pin 3L Friction',col:'Blue',q:40,cat:'PIN'},
+  {c:'32054',n:'Pin 3L Stop',col:'Orange',q:8,cat:'PIN'},
+  {c:'61184',n:'Pin 1/2 Bar',col:'Light Bluish Gray',q:20,cat:'PIN'},
+  {c:'32184',n:'Conn Perp 3L',col:'Black',q:8,cat:'CONN'},
+  {c:'63869',n:'Conn Triple',col:'Black',q:20,cat:'CONN'},
+  {c:'6538c',n:'Conn 2L Smooth',col:'Black',q:10,cat:'CONN'},
+  {c:'10197',n:'Conn Hub 2 Opp',col:'Dark Bluish Gray',q:10,cat:'CONN'},
+  {c:'10288',n:'Conn Hub 2 Perp',col:'Dark Bluish Gray',q:10,cat:'CONN'},
+  {c:'22961',n:'Conn Hub 1L Axle',col:'Dark Bluish Gray',q:10,cat:'CONN'},
+  {c:'6536',n:'Axle+Pin Conn Perp',col:'Light Bluish Gray',q:20,cat:'CONN'},
+  {c:'3711',n:'Link Chain',col:'Black',q:40,cat:'LINK'},
+  {c:'88323',n:'Link Tread Rubber',col:'Orange',q:6,cat:'LINK'},
+  {c:'4265c',n:'Bush 1/2 Smooth',col:'Light Bluish Gray',q:20,cat:'BUSH'},
+  {c:'3829c01',n:'Steering Wheel',col:'Black',q:1,cat:'OTHER'},
+  {c:'32069',n:'Steering Arm',col:'Light Gray',q:1,cat:'OTHER'},
+  {c:'32125',n:'Rotor 3 Blade',col:'Light Bluish Gray',q:4,cat:'OTHER'},
+];
+INVENTORY.forEach(function(p){p.bq=0;});
+
+/* ═══════════════════════════════════════════════
+   BASKET (shared across tabs)
+   ═══════════════════════════════════════════════ */
+/* basket: {code, name, color, colorId, qty, fromInv} */
+var basket=[];
+
+function basketFind(code){
+  for(var i=0;i<basket.length;i++) if(basket[i].code===code) return i;
+  return -1;
+}
+function basketAdd(code,name,color,colorId,qty){
+  qty=qty||1;
+  var idx=basketFind(code);
+  if(idx>=0){ basket[idx].qty+=qty; }
+  else{ basket.push({code:code,name:name,color:color,colorId:colorId||11,qty:qty}); }
+  updateBadge();
+}
+function updateBadge(){
+  var n=basket.length;
+  document.getElementById('h-bc').textContent=n;
+  var b=document.getElementById('bsk-badge');
+  b.textContent=n; b.classList.toggle('show',n>0);
+}
+
+/* ═══════════════════════════════════════════════
+   THREE.JS (inventory 3D viewer)
+   ═══════════════════════════════════════════════ */
+var T3=(function(){
+  var ren,sc,cam,grp,ok=false;
+  var pjRen,pjSc,pjCam,pjGrp,pjOk=false;
+  function chex(n){var m={'Dark Bluish Gray':0x3a5060,'Light Bluish Gray':0x8fa8b8,Black:0x1a1a1a,Yellow:0xf5c518,Red:0xc81010,Blue:0x1155cc,White:0xdde8dd,Orange:0xe07010,'Light Gray':0x909898,'Reddish Brown':0x6b2e18,Tan:0xc4a060,Lime:0x70c020};return m[n]!==undefined?m[n]:0x607060;}
+  function mkR(w,h){var r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(w,h);r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.setClearColor(0,0);return r;}
+  function mkS(){var s=new THREE.Scene();s.add(new THREE.AmbientLight(0x445544,1));var d=new THREE.DirectionalLight(0xffffff,1.1);d.position.set(4,6,5);s.add(d);var d2=new THREE.DirectionalLight(0x4dd0ff,.4);d2.position.set(-3,-2,-4);s.add(d2);return s;}
+  function mkC(w,h){var c=new THREE.PerspectiveCamera(42,w/h,.1,100);c.position.set(0,0,3.8);return c;}
+  function clr(g){while(g.children.length){var ch=g.children[0];if(ch.geometry)ch.geometry.dispose();if(ch.material)ch.material.dispose();g.remove(ch);}}
+  function mp(col){return new THREE.MeshPhongMaterial({color:chex(col),shininess:50});}
+  function dk(){return new THREE.MeshPhongMaterial({color:0x060a08,shininess:5});}
+  function add(g,geo,m,x,y,z,rx,ry,rz){var me=new THREE.Mesh(geo,m);me.position.set(x||0,y||0,z||0);if(rx)me.rotation.x=rx;if(ry)me.rotation.y=ry;if(rz)me.rotation.z=rz;g.add(me);}
+  function bld(g,cat,col){
+    clr(g);
+    if(cat==='AXL'){add(g,new THREE.CylinderGeometry(.08,.08,2.8,8),mp(col));add(g,new THREE.BoxGeometry(.06,2.8,.18),mp(col));add(g,new THREE.BoxGeometry(.18,2.8,.06),mp(col));}
+    else if(cat==='GEAR'||cat==='BUSH'){add(g,new THREE.CylinderGeometry(.7,.7,.2,32),mp(col),0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.14,.14,.25,8),dk(),0,0,0,Math.PI/2);for(var i=0;i<16;i++){var a=i*(Math.PI*2/16);var t=new THREE.Mesh(new THREE.BoxGeometry(.1,.2,.18),mp(col));t.position.set(Math.cos(a)*.78,Math.sin(a)*.78,0);t.rotation.z=a;g.add(t);}}
+    else if(cat==='BEAM'){add(g,new THREE.BoxGeometry(2.4,.26,.26),mp(col));[-.96,-.48,0,.48,.96].forEach(function(x){add(g,new THREE.CylinderGeometry(.085,.085,.3,8),dk(),x,0,0,Math.PI/2);});}
+    else if(cat==='BRICK'){add(g,new THREE.BoxGeometry(2,.55,.88),mp(col));[-.5,.5].forEach(function(x){add(g,new THREE.CylinderGeometry(.135,.135,.13,12),mp(col),x,.34);});}
+    else if(cat==='PIN'){add(g,new THREE.CylinderGeometry(.085,.085,1.6,10),mp(col),0,0,0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.14,.14,.08,10),mp(col),.46,0,0,0,0,Math.PI/2);}
+    else if(cat==='CONN'){add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),0,.45);add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),0,-.45);add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),.45,0,0,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.17,.17,.85,10),mp(col),-.45,0,0,0,0,Math.PI/2);add(g,new THREE.SphereGeometry(.22,12,10),mp(col));}
+    else if(cat==='WHEEL'){g.add(new THREE.Mesh(new THREE.TorusGeometry(.88,.27,16,32),new THREE.MeshPhongMaterial({color:0x111111,shininess:10})));add(g,new THREE.CylinderGeometry(.62,.62,.33,20),mp(col),0,0,0,Math.PI/2);}
+    else if(cat==='ELEC'){add(g,new THREE.BoxGeometry(1.85,1.05,1.05),mp(col));add(g,new THREE.CylinderGeometry(.085,.085,.55,8),new THREE.MeshPhongMaterial({color:0xaaaaaa,shininess:80}),1.19,0,0,0,0,Math.PI/2);}
+    else{add(g,new THREE.TorusGeometry(.5,.12,8,12),mp(col));add(g,new THREE.BoxGeometry(.12,1.1,.24),mp(col),.5);add(g,new THREE.BoxGeometry(.12,1.1,.24),mp(col),-.5);}
+  }
+  function loop(){requestAnimationFrame(loop);grp.rotation.y+=.018;grp.rotation.x=.28+Math.sin(Date.now()*.0004)*.1;ren.render(sc,cam);}
+  function pjLoop(){requestAnimationFrame(pjLoop);pjGrp.rotation.y+=.014;pjRen.render(pjSc,pjCam);}
+  function init(){
+    if(typeof THREE==='undefined'){document.getElementById('inv-fb').style.display='flex';return;}
+    try{var w=document.getElementById('inv-3d');ren=mkR(96,86);w.insertBefore(ren.domElement,w.firstChild);sc=mkS();cam=mkC(96,86);grp=new THREE.Group();sc.add(grp);grp.rotation.x=.28;ok=true;loop();}
+    catch(e){document.getElementById('inv-fb').style.display='flex';}
+  }
+  function initPj(){if(pjOk)return;try{var w=document.getElementById('pj-3w');pjRen=mkR(88,78);w.appendChild(pjRen.domElement);pjSc=mkS();pjCam=mkC(88,78);pjGrp=new THREE.Group();pjSc.add(pjGrp);pjGrp.rotation.x=.28;pjOk=true;pjLoop();}catch(e){}}
+  function set(cat,col,lbl){if(!ok)return;bld(grp,cat,col);document.getElementById('inv-3d-lbl').textContent=lbl||cat;}
+  function setPJ(cat,col){if(!ok)return;initPj();if(pjOk)bld(pjGrp,cat,col||'Dark Bluish Gray');}
+  return{init:init,set:set,setPJ:setPJ};
+})();
+
+/* ═══════════════════════════════════════════════
+   CATALOG TAB
+   ═══════════════════════════════════════════════ */
+var catFilter='ALL';
+var catSearchQ='';
+var catFiltered=[];
+
+function buildCatTabs(){
+  var el=document.getElementById('cat-tabs');
+  el.innerHTML='';
+  /* Count per category */
+  var counts={};
+  CATALOG.forEach(function(p){counts[p[4]]=(counts[p[4]]||0)+1;});
+  /* ALL button */
+  var all=document.createElement('div');
+  all.className='ctab on';
+  all.innerHTML='TUMU <span class="ccount">'+CATALOG.length+'</span>';
+  all.onclick=function(){setCatFilter('ALL');};
+  el.appendChild(all);
+  Object.keys(CAT_NAMES).forEach(function(k){
+    if(!counts[k]) return;
+    var b=document.createElement('div');
+    b.className='ctab';
+    b.innerHTML=CAT_NAMES[k].split(' / ').pop()+' <span class="ccount">'+counts[k]+'</span>';
+    b.onclick=(function(kk){return function(){setCatFilter(kk);};})(k);
+    el.appendChild(b);
+  });
+}
+function setCatFilter(k){
+  catFilter=k;catSearchQ='';
+  document.getElementById('cat-search').value='';
+  document.getElementById('cat-clear').style.display='none';
+  document.querySelectorAll('.ctab').forEach(function(b,i){
+    var keys=['ALL'].concat(Object.keys(CAT_NAMES).filter(function(kk){
+      return CATALOG.some(function(p){return p[4]===kk;});
+    }));
+    b.classList.toggle('on',keys[i]===k);
+  });
+  renderCatalog();
+}
+function catClear(){
+  catSearchQ='';document.getElementById('cat-search').value='';
+  document.getElementById('cat-clear').style.display='none';
+  renderCatalog();
+}
+
+/* ── SVG PART DRAWINGS — no CDN needed ── */
+function partSVG(cat, color){
+  var c = cssCol(color);
+  var s = '';
+  if(cat==='AXL'){
+    s='<rect x="2" y="22" width="46" height="4" rx="2" fill="'+c+'"/>'+
+      '<rect x="22" y="16" width="4" height="16" rx="1" fill="'+c+'"/>'+
+      '<rect x="2" y="17" width="8" height="14" rx="2" fill="'+c+'" opacity=".6"/>'+
+      '<rect x="38" y="17" width="8" height="14" rx="2" fill="'+c+'" opacity=".6"/>'+
+      '<text x="25" y="10" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">AXLE</text>';
+  } else if(cat==='BEAM'){
+    s='<rect x="1" y="18" width="48" height="12" rx="2" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<circle cx="7" cy="24" r="4" fill="#0007"/><circle cx="7" cy="24" r="1.5" fill="#fff3"/>'+
+      '<circle cx="17" cy="24" r="4" fill="#0007"/><circle cx="17" cy="24" r="1.5" fill="#fff3"/>'+
+      '<circle cx="27" cy="24" r="4" fill="#0007"/><circle cx="27" cy="24" r="1.5" fill="#fff3"/>'+
+      '<circle cx="37" cy="24" r="4" fill="#0007"/><circle cx="37" cy="24" r="1.5" fill="#fff3"/>'+
+      '<circle cx="47" cy="24" r="4" fill="#0007"/><circle cx="47" cy="24" r="1.5" fill="#fff3"/>'+
+      '<text x="25" y="42" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">BEAM</text>';
+  } else if(cat==='GEAR'){
+    var teeth=''; for(var i=0;i<12;i++){var a=i*30*Math.PI/180;var x1=25+13*Math.cos(a);var y1=24+13*Math.sin(a);var x2=25+17*Math.cos(a);var y2=24+17*Math.sin(a);teeth+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+c+'" stroke-width="3" stroke-linecap="square"/>';}
+    s='<circle cx="25" cy="24" r="13" fill="'+c+'" stroke="#333" stroke-width=".6"/>'+
+      '<circle cx="25" cy="24" r="4" fill="#0009"/>'+teeth+
+      '<text x="25" y="42" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">GEAR</text>';
+  } else if(cat==='PIN'){
+    s='<rect x="2" y="20" width="32" height="8" rx="4" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="30" y="18" width="6" height="12" rx="3" fill="#aaa" stroke="#777" stroke-width=".5"/>'+
+      '<rect x="8" y="22" width="3" height="4" rx="1" fill="#fff4"/>'+
+      '<rect x="15" y="22" width="3" height="4" rx="1" fill="#fff4"/>'+
+      '<rect x="22" y="22" width="3" height="4" rx="1" fill="#fff4"/>'+
+      '<text x="25" y="42" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">PIN</text>';
+  } else if(cat==='CONN'){
+    s='<rect x="21" y="4" width="8" height="40" rx="3" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="4" y="20" width="42" height="8" rx="3" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<circle cx="25" cy="24" r="5" fill="#0009"/>'+
+      '<circle cx="25" cy="24" r="2" fill="#fff3"/>'+
+      '<text x="25" y="48" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">CONN</text>';
+  } else if(cat==='BRICK'){
+    s='<rect x="3" y="16" width="44" height="18" rx="2" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="8" y="10" width="9" height="7" rx="1.5" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="21" y="10" width="9" height="7" rx="1.5" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="34" y="10" width="9" height="7" rx="1.5" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<text x="25" y="42" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">BRICK</text>';
+  } else if(cat==='WHEEL'){
+    s='<circle cx="25" cy="24" r="20" fill="#111" stroke="#333" stroke-width=".5"/>'+
+      '<circle cx="25" cy="24" r="14" fill="'+c+'" stroke="#444" stroke-width=".5"/>'+
+      '<circle cx="25" cy="24" r="5" fill="#0009"/>'+
+      '<line x1="25" y1="10" x2="25" y2="38" stroke="#0005" stroke-width=".8"/>'+
+      '<line x1="11" y1="24" x2="39" y2="24" stroke="#0005" stroke-width=".8"/>'+
+      '<text x="25" y="49" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">WHEEL</text>';
+  } else if(cat==='ELEC'){
+    s='<rect x="4" y="12" width="40" height="26" rx="2" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="8" y="16" width="32" height="18" rx="1" fill="#0008"/>'+
+      '<circle cx="24" cy="25" r="5" fill="#fff2"/>'+
+      '<rect x="44" y="20" width="4" height="2" rx="1" fill="#aaa"/>'+
+      '<rect x="44" y="26" width="4" height="2" rx="1" fill="#aaa"/>'+
+      '<text x="25" y="46" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">MOTOR</text>';
+  } else if(cat==='BUSH'){
+    s='<circle cx="25" cy="24" r="14" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<circle cx="25" cy="24" r="5" fill="#0008"/>'+
+      '<circle cx="25" cy="24" r="2" fill="#fff3"/>'+
+      '<text x="25" y="45" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">BUSH</text>';
+  } else if(cat==='LINK'){
+    s='<rect x="3" y="18" width="18" height="12" rx="6" fill="none" stroke="'+c+'" stroke-width="3.5"/>'+
+      '<rect x="29" y="18" width="18" height="12" rx="6" fill="none" stroke="'+c+'" stroke-width="3.5"/>'+
+      '<rect x="14" y="20" width="22" height="8" rx="0" fill="'+c+'"/>'+
+      '<text x="25" y="42" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">LINK</text>';
+  } else {
+    s='<rect x="8" y="12" width="34" height="26" rx="2" fill="'+c+'" stroke="#333" stroke-width=".5"/>'+
+      '<rect x="14" y="18" width="10" height="14" rx="1" fill="#0007"/>'+
+      '<rect x="28" y="18" width="10" height="14" rx="1" fill="#0007"/>'+
+      '<text x="25" y="46" font-size="6" fill="#888" text-anchor="middle" font-family="monospace">PART</text>';
+  }
+  return '<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
+}
+
+function renderCatalog(){
+  var q=catSearchQ.toLowerCase();
+  catFiltered=CATALOG.filter(function(p){
+    if(catFilter!=='ALL'&&p[4]!==catFilter) return false;
+    if(q&&p[0].toLowerCase().indexOf(q)<0&&p[1].toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  var el=document.getElementById('cat-grid');
+  el.innerHTML='';
+  if(!catFiltered.length){
+    el.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:var(--dim);font-size:11px">Parca bulunamadi.</div>';
+    return;
+  }
+  var frag=document.createDocumentFragment();
+  catFiltered.forEach(function(p){
+    var code=p[0],name=p[1],color=p[2],colorId=p[3],cat=p[4];
+    /* Check if in inventory */
+    var invPart=null;
+    for(var i=0;i<INVENTORY.length;i++) if(INVENTORY[i].c===code){invPart=INVENTORY[i];break;}
+    var inBsk=basketFind(code)>=0;
+    var card=document.createElement('div');
+    card.className='part-card'+(invPart?' in-stock':'')+(inBsk?' in-basket':'');
+    card.id='cat-card-'+code;
+    var safeName=name.replace(/'/g,'').replace(/"/g,'');
+    card.innerHTML=
+      '<div class="pc-svg">'+partSVG(cat,color)+'</div>'+
+      '<div class="pc-body">'+
+        '<div class="pc-code">'+code+'</div>'+
+        '<div class="pc-name">'+name+'</div>'+
+        '<div class="pc-sub">'+color+' · '+CAT_NAMES[cat].split(' / ').pop()+'</div>'+
+        (invPart?'<div class="pc-stk">✔ Stokta: '+invPart.q+'</div>':'')+
+      '</div>'+
+      '<div class="pc-actions">'+
+        '<div class="pc-add'+(inBsk?' done':'')+'" id="pc-add-'+code+'"'+
+          ' onclick="catAddBasket(\''+code+'\',\''+safeName+'\',\''+color+'\','+colorId+')">'+
+          (inBsk?'✔':'＋')+
+        '</div>'+
+        '<div class="pc-bl-btn" onclick="window.open(\''+blLink(code)+'\',\'_blank\')">BL ↗</div>'+
+      '</div>';
+    frag.appendChild(card);
+  });
+  el.appendChild(frag);
+}
+
+function catAddBasket(code,name,color,colorId){
+  var idx=basketFind(code);
+  if(idx>=0){
+    basket[idx].qty++;
+    toast(name+' sepet: x'+basket[idx].qty);
+  } else {
+    basketAdd(code,name,color,colorId,1);
+    toast('Sepete eklendi: '+code);
+  }
+  /* Update card UI */
+  var addBtn=document.getElementById('pc-add-'+code);
+  if(addBtn){addBtn.textContent='✔ SEPETTE';addBtn.classList.add('done');}
+  var card=document.getElementById('cat-card-'+code);
+  if(card) card.classList.add('in-basket');
+  if(activeTab==='bsk') renderBasket();
+}
+
+/* ═══════════════════════════════════════════════
+   INVENTORY TAB
+   ═══════════════════════════════════════════════ */
+var invCat='ALL',invQ='',invSel=0,invFiltered=[];
+var curBLCode='';
+
+var INV_CATS=[
+  {id:'ALL',label:'TUMU'},
+  {id:'ELEC',label:'ELEKT'},
+  {id:'WHEEL',label:'TEKER'},
+  {id:'AXL',label:'AKS'},
+  {id:'GEAR',label:'DISLI'},
+  {id:'BEAM',label:'BEAM'},
+  {id:'BRICK',label:'BRIK'},
+  {id:'PIN',label:'PIN'},
+  {id:'CONN',label:'CONN'},
+  {id:'LINK',label:'LINK'},
+  {id:'BUSH',label:'BUSH'},
+  {id:'OTHER',label:'DIGER'},
+];
+
+function buildInvTabs(){
+  var el=document.getElementById('inv-frow');el.innerHTML='';
+  INV_CATS.forEach(function(cat){
+    var cnt=cat.id==='ALL'?INVENTORY.length:INVENTORY.filter(function(p){return p.cat===cat.id;}).length;
+    if(cat.id!=='ALL'&&!cnt) return;
+    var b=document.createElement('div');
+    b.className='icatb'+(cat.id===invCat?' on':'');
+    b.innerHTML=cat.label+'<span class="icc">'+cnt+'</span>';
+    b.onclick=(function(id){return function(){
+      invCat=id;invQ='';invSel=0;
+      document.getElementById('inv-search').value='';
+      document.getElementById('inv-sclear').style.display='none';
+      document.querySelectorAll('.icatb').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      buildInvList();
+    };})(cat.id);
+    el.appendChild(b);
+  });
+}
+function invClear(){
+  invQ='';document.getElementById('inv-search').value='';
+  document.getElementById('inv-sclear').style.display='none';
+  invSel=0;buildInvList();
+}
+function qcls(q){return q>=10?'hi':q>=5?'mid':'lo';}
+
+function buildInvList(){
+  var q=invQ.toLowerCase();
+  invFiltered=[];
+  INVENTORY.forEach(function(p,i){
+    if(invCat!=='ALL'&&p.cat!==invCat) return;
+    if(q&&p.n.toLowerCase().indexOf(q)<0&&p.c.toLowerCase().indexOf(q)<0&&p.col.toLowerCase().indexOf(q)<0) return;
+    invFiltered.push(i);
+  });
+  var el=document.getElementById('inv-list');el.innerHTML='';
+  if(!invFiltered.length){el.innerHTML='<div style="text-align:center;padding:28px;color:var(--dim);font-size:11px">Parca yok.</div>';return;}
+  if(invSel>=invFiltered.length) invSel=0;
+  var frag=document.createDocumentFragment();
+  invFiltered.forEach(function(pi,fi){
+    var p=INVENTORY[pi];
+    var colorId=BLC[p.col]||11;
+    var inBsk=basketFind(p.c)>=0;
+    var div=document.createElement('div');
+    div.className='pitem'+(fi===invSel?' sel':'')+(p.bq>0?' bsk':'');
+    var imgSrc=blImg(p.c,colorId);
+    div.innerHTML=
+      '<div class="pi-img">'+
+        '<img src="'+imgSrc+'" loading="lazy"'+
+          ' onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'+
+        '<div class="pi-fb" style="font-size:16px">📦</div>'+
+      '</div>'+
+      '<div class="pi-body">'+
+        '<div class="pi-code">'+p.c+'</div>'+
+        '<div class="pi-name">'+p.n+'</div>'+
+        '<div class="pi-col"><span class="pcdot" style="background:'+cssCol(p.col)+'"></span>'+p.col+'</div>'+
+      '</div>'+
+      '<div class="pi-right">'+
+        '<div class="pqty '+qcls(p.q)+'">'+p.q+'</div>'+
+        (p.bq>0?'<div class="pbdot"></div>':'')+
+      '</div>';
+    div.onclick=(function(fi2){return function(){invSel=fi2;buildInvList();};})(fi);
+    frag.appendChild(div);
+  });
+  el.appendChild(frag);
+  updateInvDetail(INVENTORY[invFiltered[invSel]]);
+  var items=el.querySelectorAll('.pitem');
+  if(items[invSel]) items[invSel].scrollIntoView({block:'nearest'});
+}
+
+function updateInvDetail(p){
+  if(!p) return;
+  var cat=p.cat||'OTHER';
+  T3.set(cat,p.col,CAT_NAMES[cat]||cat);
+  curBLCode=p.c;
+  document.getElementById('d-bl').textContent=p.c;
+  document.getElementById('d-name').textContent=p.n;
+  document.getElementById('d-cdot').style.background=cssCol(p.col);
+  document.getElementById('d-col').textContent=p.col;
+  var qEl=document.getElementById('d-qty');qEl.textContent=p.q;qEl.className='qnum '+qcls(p.q);
+  document.getElementById('d-catb').textContent=CAT_NAMES[cat]||cat;
+  var st=document.getElementById('d-st');
+  if(p.bq>0){st.textContent='EKSIK x'+p.bq;st.className='bdg bdg-miss';}
+  else{st.textContent='MEVCUT';st.className='bdg bdg-ok';}
+}
+
+function openBLpart(e){
+  e.preventDefault();
+  window.open(blLink(curBLCode),'_blank');return false;
+}
+
+function bAdd(){
+  if(!invFiltered.length) return;
+  var p=INVENTORY[invFiltered[invSel]];
+  p.bq++;
+  basketAdd(p.c,p.n,p.col,BLC[p.col]||11,1);
+  buildInvList();
+  toast('Sepete eklendi: '+p.c);
+}
+function bRem(){
+  if(!invFiltered.length) return;
+  var p=INVENTORY[invFiltered[invSel]];
+  var idx=basketFind(p.c);
+  if(idx>=0){
+    basket[idx].qty--;
+    if(basket[idx].qty<=0) basket.splice(idx,1);
+    if(p.bq>0) p.bq--;
+    buildInvList();updateBadge();toast('Cikarildi');
+  } else toast('Sepette degil.',true);
+}
+
+/* ═══════════════════════════════════════════════
+   BASKET TAB
+   ═══════════════════════════════════════════════ */
+function renderBasket(){
+  var el=document.getElementById('bsk-list');
+  if(!basket.length){
+    el.innerHTML='<div class="bsk-empty">Sepet bos.<br>Katalog veya Envanterden parca ekle.</div>';
+    return;
+  }
+  var frag=document.createDocumentFragment();
+  basket.forEach(function(b,i){
+    var d=document.createElement('div');d.className='bitem';
+    var imgSrc=blImg(b.code,b.colorId||11);
+    d.innerHTML=
+      '<div class="bi-img"><img src="'+imgSrc+'" loading="lazy"'+
+        ' onerror="this.src=\'\'"></div>'+
+      '<div class="bi-info">'+
+        '<div class="bi-code">'+b.code+'</div>'+
+        '<div class="bi-name">'+b.name+'</div>'+
+        '<div class="bi-col"><span style="width:6px;height:6px;border-radius:50%;background:'+cssCol(b.color)+';display:inline-block;flex-shrink:0"></span>'+b.color+'</div>'+
+      '</div>'+
+      '<div class="bi-r">'+
+        '<div class="bi-miss">x'+b.qty+'</div>'+
+      '</div>'+
+      '<div class="bi-del" onclick="rmBsk('+i+')">✕</div>';
+    frag.appendChild(d);
+  });
+  el.appendChild(frag);
+}
+function rmBsk(i){
+  var code=basket[i].code;
+  basket.splice(i,1);
+  /* sync inv */
+  INVENTORY.forEach(function(p){if(p.c===code) p.bq=0;});
+  renderBasket();updateBadge();
+  if(activeTab==='inv') buildInvList();
+  toast('Cikarildi');
+}
+function clearBsk(){
+  basket=[];
+  INVENTORY.forEach(function(p){p.bq=0;});
+  renderBasket();updateBadge();
+  if(activeTab==='inv') buildInvList();
+  toast('Sepet temizlendi');
+}
+
+/* ═══════════════════════════════════════════════
+   BL XML EXPORT
+   ═══════════════════════════════════════════════ */
+var xmlData='';
+function openXML(){
+  if(!basket.length){toast('Sepet bos!',true);return;}
+  var xml='<?xml version="1.0" encoding="UTF-8"?>\n<BRICKLINK>\n';
+  basket.forEach(function(b){
+    xml+='  <ITEM>\n';
+    xml+='    <ITEMTYPE>P</ITEMTYPE>\n';
+    xml+='    <ITEMID>'+b.code+'</ITEMID>\n';
+    xml+='    <COLOR>'+(b.colorId||11)+'</COLOR>\n';
+    xml+='    <MAXPRICE>-1</MAXPRICE>\n';
+    xml+='    <MINQTY>'+b.qty+'</MINQTY>\n';
+    xml+='    <CONDITION>X</CONDITION>\n';
+    xml+='    <REMARKS>'+b.name+'</REMARKS>\n';
+    xml+='  </ITEM>\n';
+  });
+  xml+='</BRICKLINK>';
+  xmlData=xml;
+  document.getElementById('xml-body').textContent=xml;
+  document.getElementById('xml-share').style.display=(navigator.share?'flex':'none');
+  document.getElementById('xml-ov').classList.add('open');
+}
+function closeXML(){document.getElementById('xml-ov').classList.remove('open');}
+function copyXML(){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(xmlData).then(function(){toast('XML kopyalandi!');}).catch(fallbackCopy);
+  } else fallbackCopy();
+}
+function fallbackCopy(){
+  var ta=document.createElement('textarea');ta.value=xmlData;
+  ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('XML kopyalandi!');}
+  catch(e){toast('Manuel kopyala.',true);}
+  document.body.removeChild(ta);
+}
+function shareXML(){
+  if(!navigator.share){toast('Desteklenmiyor.',true);return;}
+  navigator.share({title:'LEGO BrickLink Want List',text:xmlData}).catch(function(){});
+}
+
+/* ═══════════════════════════════════════════════
+   PROJECTS
+   ═══════════════════════════════════════════════ */
+var PROJECTS=[
+  {ico:'⚙️',name:'20 Mekanik Prensip',sub:'BEC Mechanical Principles',diff:4,cat:'GEAR',col:'Black',
+   tags:['gear','chain','crank'],tc:['tg','to','tg'],
+   desc:'Zincir tahrik, bevel disli, krank-biyel, turntable, lineer aktuator mekanizmalarini tek sahne serisinde birlestir. Her mekanizma ~10 sn, J-cut gecis.',
+   parts:[{n:'XL Motor x1',ok:true},{n:'Link Chain x40',ok:true},{n:'Gearbox x4',ok:true},{n:'Turntable 28T',ok:true},{n:'Lineer Aktuator x2',ok:true},{n:'Crankshaft x4',ok:true}],
+   bec:'Sabit kamera, donen mekanizma. Mat siyah arka plan. 2x softbox 45. Slow-mo kapanis.'},
+  {ico:'🚗',name:'Engel Tirnama Yarisi',sub:'4WD iteratif - BEC Obstacle',diff:3,cat:'WHEEL',col:'Yellow',
+   tags:['4WD','wheel','motor'],tc:['to','tg','tb'],
+   desc:'4WD araba, 20 sari rim. Duz - ramp - blok - yuksek engel. Her basarisizda yapıyı degistir, ayni acidan tekrar cek.',
+   parts:[{n:'XL Motor x1',ok:true},{n:'L Motor x1',ok:true},{n:'Tekerlek x20',ok:true},{n:'Liftarm yapi',ok:true}],
+   bec:'Her iterasyon ayni aci. Failure sahnelerini kesme. Thumbnail: engel ustundeki araba.'},
+  {ico:'💪',name:'Maksimum Yuk Testi',sub:'Vinc - gear ratio - BEC Hoist',diff:2,cat:'GEAR',col:'Light Bluish Gray',
+   tags:['hoist','ratio','load'],tc:['tg','tg','to'],
+   desc:'Tek XL motor, gear orani degistirerek max yuk olc. Gearbox x4 + bevel kombinasyonlari.',
+   parts:[{n:'XL Motor x1',ok:true},{n:'Gearbox x4',ok:true},{n:'Gear 12T/16T',ok:true},{n:'Chain x40',ok:true}],
+   bec:'Overlay: ratio x torque = load. Failure slow-mo. Basit ama cok izleniyor.'},
+  {ico:'🌀',name:'Motor RPM Karsilastirma',sub:'M - L - XL gorsel test',diff:1,cat:'ELEC',col:'Dark Bluish Gray',
+   tags:['motor','RPM','compare'],tc:['tg','tg','to'],
+   desc:'M, L, XL motorları rotor blade a bagla. Kamera hava akısının onune. Kagit konfeti.',
+   parts:[{n:'M Motor x2',ok:true},{n:'L Motor x1',ok:true},{n:'XL Motor x1',ok:true},{n:'Rotor x8',ok:true}],
+   bec:'3x split-screen. Muzik tempo senkron. Konfeti thumbnail.'},
+  {ico:'🔗',name:'Zincir vs Disli Tahrik',sub:'Guc transferi karsilastirma',diff:2,cat:'LINK',col:'Black',
+   tags:['chain','gear','fail'],tc:['to','tb','to'],
+   desc:'40x zincir + disli sistemini karsilastir. Zinciri kasitli cikar - aksiyon sahnesi.',
+   parts:[{n:'XL Motor x1',ok:true},{n:'Chain x40',ok:true},{n:'Cog 12T x4',ok:true},{n:'Gearbox x4',ok:true}],
+   bec:'Slow-mo zincir kopma. Failure+fix format.'},
+];
+var tagCls={tg:'tg',to:'to',tb:'tb'};
+
+function renderProjList(){
+  var el=document.getElementById('proj-list');el.innerHTML='';
+  PROJECTS.forEach(function(pj,idx){
+    var bars='';for(var i=0;i<5;i++) bars+='<div class="ds'+(i<pj.diff?' f':'')+'"></div>';
+    var tags='';pj.tags.forEach(function(t,i){tags+='<span class="tag '+tagCls[pj.tc[i]]+'">'+t+'</span>';});
+    var card=document.createElement('div');card.className='pj-card';
+    card.innerHTML='<div class="pj-head"><div class="pj-ico">'+pj.ico+'</div>'+
+      '<div class="pj-meta"><div class="pj-name">'+pj.name+'</div><div class="pj-sub">'+pj.sub+'</div></div></div>'+
+      '<div class="pj-tags">'+tags+'<div class="dbar" style="margin-left:auto">'+bars+'</div></div>';
+    card.onclick=(function(i2){return function(){openPJ(i2);};})(idx);
+    el.appendChild(card);
+  });
+}
+function openPJ(idx){
+  var pj=PROJECTS[idx];
+  document.getElementById('proj-list').style.display='none';
+  document.getElementById('pj-detail').classList.add('vis');
+  T3.setPJ(pj.cat,pj.col);
+  document.getElementById('pj-dname').textContent=pj.ico+' '+pj.name;
+  document.getElementById('pj-dsub').textContent=pj.sub;
+  var tEl=document.getElementById('pj-dtags');tEl.innerHTML='';
+  pj.tags.forEach(function(t,i){var s=document.createElement('span');s.className='tag '+tagCls[pj.tc[i]];s.textContent=t;tEl.appendChild(s);});
+  var dEl=document.getElementById('pj-ddiff');dEl.innerHTML='';
+  for(var i=0;i<5;i++){var d=document.createElement('div');d.className='ds2'+(i<pj.diff?' f':'');dEl.appendChild(d);}
+  document.getElementById('pj-desc').textContent=pj.desc;
+  var pEl=document.getElementById('pj-parts');pEl.innerHTML='';
+  pj.parts.forEach(function(pt){
+    var r=document.createElement('div');r.className='pjprow';
+    r.innerHTML='<div class="pjpico">'+(pt.ok?'✔':'✘')+'</div><div class="pjpn">'+pt.n+'</div>'+
+      '<div class="'+(pt.ok?'pjpok':'pjpno')+'">'+(pt.ok?'MEVCUT':'EKSIK')+'</div>';
+    pEl.appendChild(r);
+  });
+  document.getElementById('pj-bec').textContent=pj.bec;
+  document.getElementById('pj-dbot').scrollTop=0;
+}
+function closePJ(){
+  document.getElementById('proj-list').style.display='';
+  document.getElementById('pj-detail').classList.remove('vis');
+}
+function projToBasket(){
+  toast('Proje parcalari envanterde mevcut!','info');
+}
+
+/* ═══════════════════════════════════════════════
+   TAB ROUTING
+   ═══════════════════════════════════════════════ */
+var activeTab='cat';
+function showTab(t){
+  activeTab=t;
+  var map={cat:'cat-screen',inv:'inv-screen',bsk:'bsk-screen',proj:'proj-screen',scan:'scan-screen'};
+  for(var k in map){
+    document.getElementById(map[k]).classList.toggle('vis',k===t);
+    document.getElementById('tab-'+k).classList.toggle('on',k===t);
+  }
+  if(t==='bsk'){
+    var el=document.getElementById('bsk-list');el.innerHTML='';
+    renderBasket();
+  }
+  if(t==='proj') closePJ();
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════════ */
+var _tt=null;
+function toast(msg,type){
+  var el=document.getElementById('toast');el.textContent=msg;
+  var cls='show';if(type===true)cls='show err';else if(type==='info')cls='show info';
+  el.className=cls;if(_tt)clearTimeout(_tt);_tt=setTimeout(function(){el.className='';},2500);
+}
+
+
+/* ═══════════════════════════════════════════════
+   AI SCAN — Gemini vision + canvas annotation
+   ═══════════════════════════════════════════════ */
+var scanPhoto={b64:null,mime:'image/jpeg'};
+var scanDetections=[];
+/* 10 distinct colors for boxes */
+var BOX_COLS=['#f5a623','#4dd0ff','#39e500','#ff4757','#c040ff',
+              '#ffe45e','#00e5c8','#ff9f40','#7ed321','#4a90e2'];
+
+/* Gemini key — persist in localStorage */
+(function(){
+  var saved=localStorage.getItem('l3it_gkey')||'';
+  if(saved){
+    var inp=document.getElementById('key-inp');
+    if(inp) inp.value=saved;
+    updateKeyStatus(saved);
+  }
+})();
+document.getElementById('key-inp').addEventListener('input',function(){
+  var k=this.value.trim();
+  updateKeyStatus(k);
+  if(k.length>10) localStorage.setItem('l3it_gkey',k);
+  else localStorage.removeItem('l3it_gkey');
+});
+function updateKeyStatus(k){
+  var el=document.getElementById('key-ok');
+  if(!k){el.textContent='—';el.style.color='var(--dim)';}
+  else if(k.indexOf('AIza')===0){el.textContent='✔ OK';el.style.color='var(--green)';}
+  else{el.textContent='⚠';el.style.color='var(--a2)';}
+}
+function getKey(){return (document.getElementById('key-inp').value||'').trim();}
+
+/* Load photo — compress to max 1024px */
+function loadScanPhoto(evt){
+  var file=evt.target.files[0];if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var tmpImg=new Image();
+    tmpImg.onload=function(){
+      var MAX=1024;
+      var W=tmpImg.width,H=tmpImg.height;
+      var scale=1;if(W>MAX||H>MAX) scale=Math.min(MAX/W,MAX/H);
+      var nW=Math.round(W*scale),nH=Math.round(H*scale);
+      var cvs=document.createElement('canvas');cvs.width=nW;cvs.height=nH;
+      cvs.getContext('2d').drawImage(tmpImg,0,0,nW,nH);
+      var compressed=cvs.toDataURL('image/jpeg',0.82);
+      var comma=compressed.indexOf(',');
+      scanPhoto.b64=compressed.substring(comma+1);
+      scanPhoto.mime='image/jpeg';
+      /* Show photo */
+      var ph=document.getElementById('scan-photo');
+      ph.onload=function(){
+        document.getElementById('scan-placeholder').style.display='none';
+        document.getElementById('btn-clear-scan').style.display='flex';
+        resizeScanCanvas();
+        clearScanAnnotations();
+        document.getElementById('scan-foot-hint').style.display='none';
+        document.getElementById('btn-recan').style.display='flex';
+        document.getElementById('scan-status').innerHTML='<b>'+file.name.substring(0,18)+'</b> · AI baslatiyor...';
+        doScan();
+      };
+      ph.src=compressed;
+      ph.style.display='block';
+    };
+    tmpImg.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+  evt.target.value='';
+}
+
+function clearScanPhoto(){
+  scanPhoto.b64=null;
+  var ph=document.getElementById('scan-photo');ph.src='';ph.style.display='none';
+  clearScanAnnotations();
+  document.getElementById('scan-placeholder').style.display='flex';
+  document.getElementById('btn-clear-scan').style.display='none';
+  document.getElementById('btn-recan').style.display='none';
+  document.getElementById('btn-add-all').style.display='none';
+  document.getElementById('scan-foot-hint').style.display='flex';
+  document.getElementById('scan-results').classList.remove('show');
+  document.getElementById('scan-results').innerHTML='';
+  document.getElementById('scan-status').textContent='Foto yukle → AI parcalari tanır ve isaretler';
+  scanDetections=[];
+}
+
+function resizeScanCanvas(){
+  var area=document.getElementById('scan-area');
+  var cnv=document.getElementById('scan-canvas');
+  cnv.width=area.clientWidth;
+  cnv.height=area.clientHeight;
+}
+
+function clearScanAnnotations(){
+  var cnv=document.getElementById('scan-canvas');
+  var ctx=cnv.getContext('2d');
+  ctx.clearRect(0,0,cnv.width,cnv.height);
+}
+
+/* Draw all detections on canvas */
+function drawAnnotations(){
+  var area=document.getElementById('scan-area');
+  var cnv=document.getElementById('scan-canvas');
+  cnv.width=area.clientWidth;
+  cnv.height=area.clientHeight;
+  var ctx=cnv.getContext('2d');
+  ctx.clearRect(0,0,cnv.width,cnv.height);
+
+  /* Get actual rendered image bounds (letterbox) */
+  var ph=document.getElementById('scan-photo');
+  var imgW=ph.naturalWidth||1,imgH=ph.naturalHeight||1;
+  var areaW=cnv.width,areaH=cnv.height;
+  var scale=Math.min(areaW/imgW,areaH/imgH);
+  var renderW=imgW*scale,renderH=imgH*scale;
+  var offX=(areaW-renderW)/2,offY=(areaH-renderH)/2;
+
+  scanDetections.forEach(function(d,i){
+    var col=BOX_COLS[i%BOX_COLS.length];
+    /* Convert percent to canvas px */
+    var x=offX+(d.x/100)*renderW;
+    var y=offY+(d.y/100)*renderH;
+    var w=(d.w/100)*renderW;
+    var h=(d.h/100)*renderH;
+
+    /* Dashed rectangle */
+    ctx.save();
+    ctx.strokeStyle=col;
+    ctx.lineWidth=2;
+    ctx.setLineDash([6,4]);
+    ctx.strokeRect(x,y,w,h);
+    ctx.setLineDash([]);
+
+    /* Semi-transparent fill */
+    ctx.fillStyle=col.replace('rgb','rgba').replace(')',', 0.07)');
+    ctx.fillRect(x,y,w,h);
+
+    /* BL code label below box */
+    var lbl=d.code;
+    var lblX=x;
+    var lblY=y+h+1;
+    var fontSize=Math.max(9,Math.min(13,w/4));
+    ctx.font='bold '+fontSize+'px monospace';
+    var txtW=ctx.measureText(lbl).width;
+
+    /* Label background */
+    ctx.fillStyle=col;
+    ctx.fillRect(lblX,lblY,txtW+8,fontSize+5);
+
+    /* Label text */
+    ctx.fillStyle='#000';
+    ctx.fillText(lbl,lblX+4,lblY+fontSize+1);
+
+    ctx.restore();
+  });
+}
+
+/* AI SCAN */
+function doScan(){
+  if(!scanPhoto.b64){toast('Fotograf yukle.',true);return;}
+  var key=getKey();
+  if(!key){toast('Gemini key gir.',true);return;}
+
+  clearScanAnnotations();
+  scanDetections=[];
+  document.getElementById('scan-results').classList.remove('show');
+  document.getElementById('scan-results').innerHTML='';
+  document.getElementById('btn-add-all').style.display='none';
+  var spinner=document.getElementById('scan-spinner');
+  spinner.classList.add('show');
+  document.getElementById('scan-status').innerHTML='<b>AI analiz ediyor...</b>';
+
+  var partCodes=CATALOG.map(function(p){return p[0];}).join(',');
+
+  var prompt=
+    'You are a LEGO Technic part identification expert.\n'+
+    'Identify ALL individual LEGO Technic parts visible in this photo.\n'+
+    'For each part, give its bounding box as percentage of image dimensions.\n'+
+    'Known BrickLink codes: '+partCodes.substring(0,300)+'\n\n'+
+    'For each part return:\n'+
+    '- code: BrickLink part number (e.g. 32278, 2780, 3705)\n'+
+    '- name: short English name\n'+
+    '- color: color name\n'+
+    '- confidence: high/mid/low\n'+
+    '- x: bounding box left edge, percent 0-100\n'+
+    '- y: bounding box top edge, percent 0-100\n'+
+    '- w: bounding box width, percent 0-100\n'+
+    '- h: bounding box height, percent 0-100\n\n'+
+    'Return ONLY a JSON array. No markdown. No explanation.\n'+
+    'Example: [{"code":"32278","name":"Liftarm 1x11","color":"Black","confidence":"high","x":10,"y":20,"w":30,"h":15}]';
+
+  var url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key);
+  var body=JSON.stringify({
+    contents:[{parts:[
+      {inline_data:{mime_type:scanPhoto.mime,data:scanPhoto.b64}},
+      {text:prompt}
+    ]}],
+    generationConfig:{temperature:0.1,maxOutputTokens:1500}
+  });
+
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body})
+  .then(function(r){
+    if(!r.ok) return r.json().then(function(e){throw new Error((e.error&&e.error.message)||'HTTP '+r.status);});
+    return r.json();
+  })
+  .then(function(data){
+    spinner.classList.remove('show');
+    var txt='';
+    try{txt=data.candidates[0].content.parts[0].text||'';}
+    catch(e){throw new Error((data.error&&data.error.message)||'Yanit beklenmedik');}
+    /* Clean fences */
+    txt=txt.replace(/\x60\x60\x60json\s*/gi,'').replace(/\x60\x60\x60/g,'').trim();
+    var ma=txt.match(/\[[\s\S]*\]/);
+    if(ma) txt=ma[0];
+    var parsed;
+    try{parsed=JSON.parse(txt);}
+    catch(e){
+      console.error('Parse error:',txt);
+      toast('AI yaniti islenemedi.',true);
+      document.getElementById('scan-status').textContent='Hata — tekrar dene';
+      return;
+    }
+    if(!Array.isArray(parsed)||!parsed.length){
+      toast('Parca tespit edilemedi.',true);
+      document.getElementById('scan-status').textContent='Parca bulunamadi';
+      return;
+    }
+    processScanResults(parsed);
+  })
+  .catch(function(err){
+    spinner.classList.remove('show');
+    var msg=err.message||'Bilinmeyen hata';
+    console.error('Scan error:',err);
+    if(msg.indexOf('NetworkError')>=0||msg.indexOf('Failed to fetch')>=0){
+      toast('Network hatasi — HTTPS gerekli (GitHub Pages).',true);
+    } else if(msg.indexOf('API_KEY')>=0||msg.indexOf('401')>=0){
+      toast('Key hatali.',true);
+    } else if(msg.indexOf('429')>=0||msg.indexOf('QUOTA')>=0){
+      toast('Kota asimi — bekle.',true);
+    } else {
+      toast('Hata: '+msg.substring(0,50),true);
+    }
+    document.getElementById('scan-status').textContent='Hata: '+msg.substring(0,40);
+  });
+}
+
+function processScanResults(list){
+  scanDetections=[];
+  list.forEach(function(d){
+    /* Clamp values */
+    var x=Math.max(0,Math.min(90,d.x||0));
+    var y=Math.max(0,Math.min(90,d.y||0));
+    var w=Math.max(5,Math.min(100-x,d.w||15));
+    var h=Math.max(5,Math.min(100-y,d.h||15));
+    /* Check inventory */
+    var inv=null;
+    for(var i=0;i<INVENTORY.length;i++) if(INVENTORY[i].c===d.code){inv=INVENTORY[i];break;}
+    scanDetections.push({
+      code:d.code||'?',name:d.name||'',color:d.color||'—',
+      conf:d.confidence||'low',
+      x:x,y:y,w:w,h:h,
+      inStock:!!inv,stockQty:inv?inv.q:0,
+      inBasket:basketFind(d.code||'')>=0,
+      added:false
+    });
+  });
+
+  drawAnnotations();
+  renderScanResults();
+
+  var miss=scanDetections.filter(function(d){return !d.inStock;}).length;
+  document.getElementById('scan-status').innerHTML=
+    '<b>'+scanDetections.length+'</b> parça · '+
+    '<span style="color:var(--green)">'+((scanDetections.length-miss))+' mevcut</span> · '+
+    '<span style="color:var(--red)">'+miss+' eksik</span>';
+  if(miss>0) document.getElementById('btn-add-all').style.display='flex';
+}
+
+function renderScanResults(){
+  var el=document.getElementById('scan-results');
+  el.innerHTML='';
+  scanDetections.forEach(function(d,i){
+    var col=BOX_COLS[i%BOX_COLS.length];
+    var row=document.createElement('div');
+    row.className='sr-row';
+    var addCls=d.added?'done-btn':(d.inStock?'ok-btn':'miss-btn');
+    var addTxt=d.added?'✔':(d.inStock?'★':'＋');
+    var addTitle=d.added?'Eklendi':(d.inStock?'Envanterde var':'Sepete ekle');
+    row.innerHTML=
+      '<div class="sr-dot" style="background:'+col+';border-color:'+col+'"></div>'+
+      '<div class="sr-info">'+
+        '<div class="sr-code" style="color:'+col+'">'+d.code+'</div>'+
+        '<div class="sr-name">'+d.name+' · '+d.color+'</div>'+
+        '<div class="sr-stock '+(d.inStock?'ok':'miss')+'">'+
+          (d.inStock?'✔ Stokta '+d.stockQty+' adet':'✘ Envanterde yok')+
+        '</div>'+
+      '</div>'+
+      '<div class="sr-add '+addCls+'" id="sr-add-'+i+'" onclick="scanAdd('+i+')" title="'+addTitle+'">'+addTxt+'</div>'+
+      '<div class="sr-bl" onclick="window.open(\''+blLink(d.code)+'\',\'_blank\')">BL ↗</div>';
+    el.appendChild(row);
+  });
+  el.classList.add('show');
+}
+
+function scanAdd(i){
+  var d=scanDetections[i];
+  if(d.added){toast('Zaten eklendi.',true);return;}
+  if(d.inStock){toast('Envanterde mevcut ('+d.stockQty+' adet).','info');return;}
+  /* Find in catalog */
+  var cat=null;
+  for(var j=0;j<CATALOG.length;j++) if(CATALOG[j][0]===d.code){cat=CATALOG[j];break;}
+  var colorId=(cat?cat[3]:11)||11;
+  basketAdd(d.code,d.name||d.code,d.color||'Black',colorId,1);
+  d.added=true;
+  var btn=document.getElementById('sr-add-'+i);
+  if(btn){btn.textContent='✔';btn.className='sr-add done-btn';}
+  toast('Sepete eklendi: '+d.code);
+}
+
+function scanAddAll(){
+  var cnt=0;
+  scanDetections.forEach(function(d,i){
+    if(!d.inStock&&!d.added){scanAdd(i);cnt++;}
+  });
+  if(!cnt) toast('Zaten hepsi eklendi.','info');
+  else toast(cnt+' eksik parça sepete eklendi');
+}
+
+/* Resize canvas on orientation change */
+window.addEventListener('resize',function(){
+  if(scanPhoto.b64&&scanDetections.length) drawAnnotations();
+});
+
+
+/* ═══════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════ */
+document.getElementById('cat-search').addEventListener('input',function(){
+  catSearchQ=this.value;
+  document.getElementById('cat-clear').style.display=catSearchQ?'block':'none';
+  renderCatalog();
+});
+document.getElementById('inv-search').addEventListener('input',function(){
+  invQ=this.value;invSel=0;
+  document.getElementById('inv-sclear').style.display=invQ?'block':'none';
+  buildInvList();
+});
+document.getElementById('xml-ov').addEventListener('click',function(e){if(e.target===this)closeXML();});
+window.addEventListener('resize',function(){/* nothing needed */});
+
+T3.init();
+buildCatTabs();
+renderCatalog();
+buildInvTabs();
+buildInvList();
+renderProjList();
+</script>
+</body>
+</html>
